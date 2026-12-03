@@ -1,0 +1,3267 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chart của tôi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --line:#dce2e8; --text:#16202a; --muted:#5b6b7a;
+  --accent:#a36508; --accent-soft:rgba(163,101,8,.12);
+  --up:#119383; --down:#dc4146; --grid:#eef1f4;
+  --vwap:#2c6ad8; --rsi:#56626d; --ema9:#e2861a; --wma45:#c3363b; --lvl:#9aa7b3;
+  --asia:rgba(226,170,30,.13); --london:rgba(44,106,216,.07); --ny:rgba(17,147,131,.07);
+  --range:#8653c4; --poc:#c4860a; --draw:#2c6ad8;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f171e; --panel:#151f28; --line:#24313d; --text:#d9e1e8; --muted:#8798a8;
+    --accent:#e7b04b; --accent-soft:rgba(231,176,75,.14);
+    --up:#26b3a0; --down:#f0565b; --grid:#1a2530;
+    --vwap:#5d9cff; --rsi:#d6dee5; --ema9:#f6a23c; --wma45:#e2484e; --lvl:#4a5967;
+    --asia:rgba(231,176,75,.10); --london:rgba(93,156,255,.07); --ny:rgba(38,179,160,.07);
+    --range:#b690f2; --poc:#e7b04b; --draw:#5d9cff;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f171e; --panel:#151f28; --line:#24313d; --text:#d9e1e8; --muted:#8798a8;
+  --accent:#e7b04b; --accent-soft:rgba(231,176,75,.14);
+  --up:#26b3a0; --down:#f0565b; --grid:#1a2530;
+  --vwap:#5d9cff; --rsi:#d6dee5; --ema9:#f6a23c; --wma45:#e2484e; --lvl:#4a5967;
+  --asia:rgba(231,176,75,.10); --london:rgba(93,156,255,.07); --ny:rgba(38,179,160,.07);
+  --range:#b690f2; --poc:#e7b04b; --draw:#5d9cff;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{margin:0}
+body{
+  height:100%;background:var(--bg);color:var(--text);
+  font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:14px;line-height:1.4;overflow:hidden;
+  display:flex;flex-direction:column;
+}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 12px 8px;display:flex;flex-direction:column;gap:8px}
+.top{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap}
+.market{display:flex;background:var(--bg);border-radius:9px;padding:2px}
+.market button{border:0;background:transparent;padding:5px 10px;border-radius:7px;cursor:pointer;color:var(--muted);font-weight:500;white-space:nowrap}
+.market button[aria-pressed="true"]{background:var(--panel);color:var(--text);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.sym input{
+  width:8.5em;padding:6px 10px;border:1px solid var(--line);border-radius:8px;
+  background:var(--bg);font-weight:600;letter-spacing:.02em;text-transform:uppercase;
+}
+.quote{display:flex;align-items:baseline;gap:10px;min-width:0}
+.price{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.price.up{color:var(--up)} .price.down{color:var(--down)}
+.chg{font-variant-numeric:tabular-nums;color:var(--muted)}
+.meta{display:flex;align-items:center;gap:6px 12px;color:var(--muted);font-size:13px;margin-left:auto;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block;margin-right:6px;vertical-align:middle}
+.dot.live{background:var(--up)} .dot.off{background:var(--down)}
+.countdown{font-variant-numeric:tabular-nums}
+.iconbtn{border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer}
+
+.rows{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center}
+.scroller{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.scroller::-webkit-scrollbar{display:none}
+.tf button{border:0;background:transparent;padding:5px 8px;border-radius:7px;cursor:pointer;font-weight:500;color:var(--muted);white-space:nowrap}
+.tf .gap{width:10px;flex:none}
+.tf button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.ind{gap:4px}
+.ind button{
+  border:1px solid var(--line);background:transparent;padding:4px 10px;border-radius:999px;
+  cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;
+}
+.ind button[aria-pressed="true"]{color:var(--text);border-color:var(--muted)}
+.ind button:disabled{opacity:.4;cursor:not-allowed}
+.ind button.cfg{border-style:dashed;color:var(--text)}
+.sw{width:12px;height:3px;border-radius:2px;display:inline-block}
+.recents{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.recents button{border:0;background:transparent;color:var(--muted);padding:4px 6px;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap}
+.recents button:hover{color:var(--text)}
+
+main{flex:1;position:relative;min-height:0}
+.tools{
+  position:absolute;left:0;top:0;bottom:0;width:42px;z-index:4;background:var(--panel);
+  border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;overflow-y:auto;scrollbar-width:none;
+}
+.tools::-webkit-scrollbar{display:none}
+.tools button{width:34px;height:34px;flex:none;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center;padding:0}
+.tools button:hover{color:var(--text);background:var(--bg)}
+.tools button[aria-pressed="true"]{color:var(--accent);background:var(--accent-soft)}
+.tools button:disabled{opacity:.35;cursor:not-allowed;background:transparent}
+.tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tools hr{width:24px;border:0;border-top:1px solid var(--line);margin:4px 0}
+.tools input[type=color]{width:26px;height:26px;border:1px solid var(--line);border-radius:6px;padding:0;background:transparent;cursor:pointer;flex:none}
+#chart{position:absolute;left:42px;right:0;top:0;bottom:0}
+#chart.drawing{cursor:crosshair}
+.legend{
+  position:absolute;left:52px;z-index:3;pointer-events:none;
+  font-size:12px;font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:2px 12px;
+  max-width:calc(100% - 140px);
+}
+.legend span b{font-weight:500;color:var(--muted);margin-right:4px}
+.legend[data-pane="0"]{top:8px}
+.hint{position:absolute;left:52px;bottom:34px;z-index:3;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;pointer-events:none}
+.hint[hidden]{display:none}
+.props{position:absolute;left:52px;bottom:34px;z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;max-width:calc(100% - 140px);box-shadow:0 4px 16px rgba(0,0,0,.14)}
+.props[hidden]{display:none}
+.props .f-row input.wide{width:7.5em}
+.props .close{position:absolute;right:4px;top:2px}
+.props{padding-right:30px}
+.pinfo{font-size:12px;color:var(--muted);margin:4px 0;max-width:42em}
+.linkbtn.danger{color:var(--down)}
+.plug{border-bottom:1px solid var(--line);padding:6px 0}
+.plug b{font-weight:600;color:var(--text)}
+.perr{color:var(--down);font-size:12px;margin:2px 0 4px}
+#plugCode{width:100%;min-height:9em;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+body.host{display:block}
+.grid{position:fixed;inset:0;display:grid;gap:3px;background:var(--line)}
+.grid iframe{border:0;width:100%;height:100%;display:block;background:var(--panel)}
+.grid.g2h{grid-template-columns:1fr 1fr}
+.grid.g2v{grid-template-rows:1fr 1fr}
+.grid.g4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+@media (max-width:760px){ .grid.g2h{grid-template-columns:1fr;grid-template-rows:1fr 1fr} .grid.g4{grid-template-columns:1fr;grid-template-rows:repeat(4, minmax(420px, 1fr));overflow-y:auto} }
+.iconbtn[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.replay{position:absolute;left:50%;transform:translateX(-50%);bottom:36px;z-index:6;display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px 6px;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 8px;box-shadow:0 4px 16px rgba(0,0,0,.16);width:max-content;max-width:calc(100% - 60px)}
+.replay[hidden]{display:none}
+.replay .rbadge{background:var(--accent);color:var(--panel);font-weight:600;font-size:12px;border-radius:6px;padding:2px 8px}
+.replay .rpdate{font-variant-numeric:tabular-nums;font-size:13px;min-width:8em;text-align:center}
+.replay button{border:0;background:transparent;border-radius:7px;cursor:pointer;padding:5px 8px;color:var(--text);display:grid;place-items:center}
+.replay button:hover{background:var(--bg)}
+.replay button:disabled{opacity:.35;cursor:not-allowed}
+.replay svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.replay #rpPlay svg{fill:currentColor}
+.replay select{padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+body.replaying .props{bottom:96px}
+body.framed header{padding:6px 8px;gap:6px}
+body.framed .top{gap:6px 8px}
+body.framed .recents, body.framed #source{display:none}
+body.framed .price{font-size:18px}
+body.framed .meta{font-size:12px;gap:4px 6px}
+body.framed .iconbtn{padding:3px 8px;font-size:12px}
+.laygrid{display:grid;grid-template-columns:repeat(2, 1fr);gap:8px;margin:8px 0 12px}
+.laygrid button{border:1px solid var(--line);background:transparent;border-radius:10px;padding:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text)}
+.laygrid button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.laygrid svg{width:44px;height:30px;fill:none;stroke:currentColor;stroke-width:1.5}
+#chart, .watch{transition:none}
+body.watching #chart{right:var(--wl-w)}
+:root{--wl-w:320px}
+.watch{position:absolute;right:0;top:0;bottom:0;width:var(--wl-w);z-index:7;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.watch[hidden]{display:none}
+.wh{display:flex;align-items:center;gap:6px;padding:10px 10px 8px 14px}
+.wh b{flex:1;font-size:15px}
+.wbtn{border:0;background:transparent;color:var(--muted);cursor:pointer;border-radius:6px;padding:3px 7px;font-size:13px;line-height:1.3}
+.wbtn:hover{color:var(--text);background:var(--bg)}
+.wbtn[aria-pressed="true"], .wbtn.strong{color:var(--accent);font-weight:600}
+.wbtn.danger{color:var(--down)}
+.wcols, .wrow{display:grid;grid-template-columns:minmax(64px,1fr) auto auto 62px;align-items:center;column-gap:6px;padding:0 12px 0 14px}
+.wcols{font-size:12px;color:var(--muted);padding-bottom:6px;border-bottom:1px solid var(--line)}
+.wcols span:not(:first-child){text-align:right}
+.wbody{overflow-y:auto;flex:1;min-height:0;padding-bottom:12px}
+.wgroup{display:flex;align-items:center;gap:2px;padding:0 8px 0 6px;border-bottom:1px solid var(--line);min-height:36px}
+.wtoggle{flex:1;display:flex;align-items:center;gap:6px;border:0;background:transparent;cursor:pointer;padding:8px 4px;text-align:left;color:var(--muted)}
+.wtoggle .chev{width:12px;display:inline-block;text-align:center}
+.wtoggle .gname{font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+.wtoggle .gcount{font-size:11px;opacity:.7}
+.wrow{min-height:34px;cursor:pointer;border-bottom:1px solid color-mix(in srgb, var(--line) 55%, transparent);font-variant-numeric:tabular-nums}
+.wrow:hover{background:var(--bg)}
+.wrow.active{background:var(--accent-soft)}
+.wsym{display:flex;align-items:baseline;gap:6px;min-width:0}
+.wsym b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wsym small{font-size:10px;color:var(--muted)}
+.wn{text-align:right;font-size:13px;white-space:nowrap;min-width:54px}
+.wrow.up .wc{color:var(--up)} .wrow.down .wc{color:var(--down)}
+.wtools{grid-column:2 / span 3;display:flex;justify-content:flex-end;gap:2px}
+.wadd{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+.wadd select, .wadd input{padding:5px 6px;border:1px solid var(--line);border-radius:7px;background:var(--panel);min-width:0}
+.wadd input{flex:1;text-transform:uppercase}
+.wempty{color:var(--muted);font-size:12px;padding:8px 14px}
+@media (max-width:760px){ :root{--wl-w:100%} body.watching #chart{right:0} .watch{left:42px;width:auto} }
+.indbtn{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:transparent;border-radius:999px;padding:4px 12px 4px 10px;cursor:pointer;color:var(--text);font-weight:500;white-space:nowrap}
+.indbtn:hover{border-color:var(--muted)}
+.indbtn .fx{font-style:italic;font-weight:600;color:var(--accent)}
+.indbtn .icount{background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600;border-radius:999px;padding:0 7px;min-width:20px;text-align:center}
+#indDlg{max-width:36em}
+.isec{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:14px 0 4px}
+.irow{border-bottom:1px solid var(--line)}
+.irow.off .iname b, .irow.off .isum{opacity:.55}
+.irow-h{display:flex;align-items:center;gap:10px;min-height:42px}
+.iname{flex:1;display:flex;align-items:center;gap:8px;border:0;background:transparent;cursor:pointer;text-align:left;padding:8px 0;min-width:0;color:var(--text)}
+.iname b{font-weight:600;white-space:nowrap}
+.isum{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.iswr{display:flex;gap:4px;margin-left:auto}
+.isw{width:14px;height:14px;border-radius:4px;border:1px solid var(--line)}
+.chev2{color:var(--muted);width:14px;text-align:center}
+.irow-b{padding:0 0 10px 46px}
+.colr input{width:32px;height:26px}
+.tg{position:relative;width:34px;height:20px;flex:none}
+.tg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;z-index:1}
+.tgs{position:absolute;inset:0;border-radius:999px;background:var(--line);transition:background .15s}
+.tgs::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:var(--panel);transition:transform .15s}
+.tg input:checked + .tgs{background:var(--accent)}
+.tg input:checked + .tgs::after{transform:translateX(14px)}
+.tg input:focus-visible + .tgs{outline:2px solid var(--accent);outline-offset:2px}
+.tg-sp{visibility:hidden}
+.addma{margin:6px 0 2px 46px}
+.plugadd{margin:12px 0 4px}
+.plugadd summary{cursor:pointer;color:var(--accent);font-weight:500;padding:4px 0}
+#wsDlg{max-height:calc(100% - 32px);padding:0;max-width:38em}
+#wsDlg form{display:flex;flex-direction:column;max-height:calc(100vh - 40px)}
+#wsDlg .head{padding:16px 20px 0}
+#wsDlg .body{padding:0 20px 8px;overflow-y:auto;flex:1}
+#wsDlg .actions{padding:12px 20px 16px;border-top:1px solid var(--line)}
+#wsDlg input[type=text], #wsDlg input[type=password], #wsDlg input[type=url]{flex:1;min-width:10em;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.wsrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.wsrow.cur .wsname b{color:var(--accent)}
+.wsname{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wsact{display:flex;gap:10px}
+.tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 7px}
+.tag.cur{color:var(--accent);border-color:var(--accent)}
+.wsbox{margin-top:6px}
+.wsbtn{display:flex;align-items:center;gap:6px;max-width:12em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.wsav{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--panel);font-size:11px;font-weight:600;flex:none}
+body.locked{display:grid;place-items:center;background:var(--bg)}
+.lockcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(380px, calc(100% - 32px));display:flex;flex-direction:column;gap:10px}
+.lockcard h2{font-size:17px;margin:0}
+.lockcard input{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.lockcard .btn{margin:0}
+.lockcard .others{font-size:13px;color:var(--muted)}
+.cmprow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.cmprow b{font-weight:600;flex:1}
+@media (max-width:640px){ .props{max-width:calc(100% - 60px);font-size:13px} .props .f-row{gap:4px 8px;margin:2px 0} .props .f-row input.wide{width:6.4em} }
+.msg{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;
+  background:color-mix(in srgb,var(--panel) 88%,transparent);padding:24px;text-align:center;
+}
+.msg[hidden]{display:none}
+.msg > div{max-width:34em}
+.btn{margin-top:12px;border:0;background:var(--accent);color:var(--panel);font-weight:600;padding:8px 16px;border-radius:8px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);padding:20px;max-width:32em;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog h2{font-size:16px;margin:0 0 6px}
+dialog p{color:var(--muted);margin:0 0 12px;font-size:13px}
+dialog input[type=url]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+dialog .actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#plugDlg{max-height:calc(100% - 32px);padding:0;max-width:40em}
+#plugDlg form{display:flex;flex-direction:column;max-height:calc(100vh - 40px)}
+#plugDlg .head{padding:16px 20px 0}
+#plugDlg .body{padding:0 20px;overflow-y:auto;flex:1}
+#plugDlg .actions{padding:12px 20px 16px;border-top:1px solid var(--line)}
+#indDlg{max-height:calc(100% - 32px);padding:0}
+#indDlg form{display:flex;flex-direction:column;max-height:calc(100vh - 40px)}
+#indDlg .head{padding:16px 20px 8px}
+#indDlg .body{padding:0 20px;overflow-y:auto;flex:1}
+#indDlg .actions{padding:12px 20px 16px;border-top:1px solid var(--line)}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:12px 0}
+legend.sec{font-weight:600;padding:0 0 6px;display:flex;align-items:center;gap:8px}
+.f-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0}
+.f-row label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.f-row input[type=number]{width:4.6em;padding:5px 6px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-variant-numeric:tabular-nums}
+.f-row input[type=text]{width:11em;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+.f-row select{padding:5px 6px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+.f-row input[type=color]{width:30px;height:28px;border:1px solid var(--line);border-radius:7px;padding:0;background:transparent}
+.f-row .x{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:2px 6px}
+.linkbtn{border:0;background:transparent;color:var(--accent);cursor:pointer;padding:4px 0;font-weight:500}
+
+@media (max-width:640px){
+  .price{font-size:19px}
+  .meta{margin-left:0;width:100%}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="market" id="market" role="group" aria-label="Thị trường"></div>
+    <div class="sym">
+      <input id="symbol" list="symlist" autocomplete="off" spellcheck="false" aria-label="Mã coin hoặc mã cổ phiếu">
+      <datalist id="symlist"></datalist>
+    </div>
+    <div class="quote">
+      <span class="price" id="price">–</span>
+      <span class="chg" id="chg"></span>
+    </div>
+    <div class="recents" id="recents" aria-label="Mã xem gần đây"></div>
+    <div class="meta">
+      <span id="status"><span class="dot"></span>Đang kết nối</span>
+      <span id="source"></span>
+      <span class="countdown" id="countdown"></span>
+      <button class="iconbtn wsbtn" id="wsBtn"></button>
+      <button class="iconbtn" id="wBtn" title="Danh sách theo dõi">Danh sách</button>
+      <button class="iconbtn" id="cmpBtn">So sánh</button>
+      <button class="iconbtn" id="rpBtn" title="Replay: xem lại lịch sử từng nến">Replay</button>
+      <button class="iconbtn" id="layBtn" title="Chia màn hình nhiều chart">Bố cục</button>
+      <button class="iconbtn" id="setBtn">Cài đặt</button>
+      <button class="iconbtn" id="themeBtn" aria-label="Đổi giao diện sáng/tối">Tối</button>
+    </div>
+  </div>
+  <div class="rows">
+    <div class="scroller tf" id="tfs" role="group" aria-label="Khung thời gian"></div>
+    <div class="scroller ind" id="inds" role="group" aria-label="Chỉ báo"></div>
+  </div>
+</header>
+<main>
+  <div class="tools" id="tools" role="toolbar" aria-label="Công cụ vẽ"></div>
+  <div id="chart"></div>
+  <div id="legends"></div>
+  <div class="hint" id="hint" hidden></div>
+  <div class="props" id="props" hidden></div>
+  <aside class="watch" id="watch" hidden aria-label="Danh sách theo dõi">
+    <div class="wh"><b>Danh sách theo dõi</b>
+      <button type="button" class="wbtn" id="wAddGroup">+ Nhóm</button>
+      <button type="button" class="wbtn" id="wEdit" aria-pressed="false">Sửa</button>
+      <button type="button" class="wbtn" id="wClose" aria-label="Đóng danh sách" style="font-size:18px">×</button>
+    </div>
+    <div class="wcols"><span>Mã</span><span>Giá cuối</span><span>Th.đổi</span><span>%Th.đổi</span></div>
+    <div class="wbody" id="wBody"></div>
+  </aside>
+  <div class="replay" id="replay" hidden role="toolbar" aria-label="Điều khiển replay">
+    <span class="rbadge">Replay</span>
+    <span class="rpdate" id="rpDate"></span>
+    <button type="button" id="rpBack" title="Lùi 1 nến (←)" aria-label="Lùi 1 nến"></button>
+    <button type="button" id="rpPlay" aria-label="Chạy hoặc dừng"></button>
+    <button type="button" id="rpFwd" title="Tiến 1 nến (→)" aria-label="Tiến 1 nến"></button>
+    <select id="rpSpeed" aria-label="Tốc độ">
+      <option value="3000">1 nến / 3 giây</option><option value="1000" selected>1 nến / giây</option>
+      <option value="400">3 nến / giây</option><option value="100">10 nến / giây</option>
+    </select>
+    <button type="button" id="rpPick">Chọn lại điểm</button>
+    <button type="button" id="rpExit">Thoát replay</button>
+  </div>
+  <div class="msg" id="msg" hidden><div><div id="msgText"></div><button class="btn" id="retry" hidden>Thử lại</button> <button class="btn ghost" id="msgSet" hidden>Cài proxy</button></div></div>
+</main>
+
+<dialog id="setDlg">
+  <form method="dialog">
+    <h2>Proxy dữ liệu</h2>
+    <p>Cần cho chứng khoán Mỹ và Forex (lấy từ Yahoo Finance), và khi trang báo nguồn dữ liệu cổ phiếu VN bị chặn. Dán link Cloudflare Worker của bạn, ví dụ https://chart-proxy.ten-ban.workers.dev. Để trống nếu không dùng.</p>
+    <input id="proxyInput" type="url" placeholder="https://…workers.dev" autocomplete="off" spellcheck="false">
+    <div class="actions">
+      <button class="btn ghost" value="cancel">Đóng</button>
+      <button class="btn" value="save">Lưu</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="cmpDlg">
+  <form method="dialog">
+    <h2>So sánh với mã khác</h2>
+    <p>Mỗi mã là một đường % thay đổi trong cửa sổ riêng dưới chart, tính từ nến đầu tiên đang nhìn thấy. Chỉ so được các mã cùng thị trường đang xem (crypto với crypto, cổ phiếu với cổ phiếu).</p>
+    <div class="f-row"><input id="cmpInput" type="text" list="symlist" autocomplete="off" spellcheck="false" aria-label="Mã cần so sánh" style="text-transform:uppercase"><button type="button" class="btn" id="cmpAdd" style="margin:0">Thêm</button></div>
+    <div id="cmpList"></div>
+    <div class="actions"><button class="btn" value="close">Xong</button></div>
+  </form>
+</dialog>
+
+
+
+<dialog id="wsDlg">
+  <form method="dialog">
+    <div class="head"><h2>Không gian làm việc</h2>
+      <p>Mỗi không gian có bản vẽ, danh sách theo dõi, chỉ báo và bố cục riêng. Tối đa 10 không gian trên một máy, ví dụ mỗi người dùng chung máy một cái.</p></div>
+    <div class="body" id="wsForm"></div>
+    <div class="actions"><button class="btn" value="close">Xong</button></div>
+  </form>
+</dialog>
+
+<dialog id="layDlg">
+  <form method="dialog">
+    <h2>Bố cục</h2>
+    <p>Mỗi chart có mã, khung thời gian, chỉ báo và bản vẽ riêng.</p>
+    <div class="laygrid" id="layGrid"></div>
+    <div class="actions"><button class="btn ghost" value="close">Đóng</button></div>
+  </form>
+</dialog>
+
+<dialog id="indDlg">
+  <form method="dialog">
+    <div class="head"><h2>Chỉ báo</h2><p>Bật/tắt bằng công tắc bên trái. Bấm vào tên để chỉnh thông số và màu, chart đổi ngay.</p></div>
+    <div class="body">
+      <div id="indForm"></div>
+      <div id="plugSection">
+        <div class="isec">Chỉ báo ngoài</div>
+        <div id="plugList"></div>
+        <details class="plugadd">
+          <summary>Thêm chỉ báo ngoài</summary>
+          <p class="pinfo">Chỉ báo TradingView (LuxAlgo, Flux Charts, Phenlab…) viết bằng Pine Script nên không chạy thẳng ở đây được. Gửi mã nguồn của chỉ báo cho Claude để chuyển sang dạng dán được vào ô dưới. Chỉ dán code từ nguồn bạn tin tưởng.</p>
+          <textarea id="plugCode" spellcheck="false" aria-label="Code chỉ báo" placeholder="indicator({ name: '…', calc(ctx) { … } });"></textarea>
+          <div class="f-row"><button type="button" class="btn" id="plugAdd" style="margin:0">Thêm vào chart</button><span class="pinfo" id="plugMsg"></span></div>
+          <div class="pinfo">Chỉ báo mẫu:</div>
+          <div class="f-row" id="plugExamples"></div>
+        </details>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" type="button" id="indReset">Về mặc định</button>
+      <button class="btn" value="close">Xong</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Chỉ báo mẫu (dạng plugin). Viết riêng cho trang này, dựa trên công thức phổ biến. -->
+<script type="text/plain" id="ex-baseline">
+// Chuyển từ Pine Script "Baseline + VVWAP - Phong" (Pine v6). Công thức JMA, VVWAP giữ nguyên.
+indicator({
+  name: 'Baseline + VVWAP - Phong',
+  pane: 'price',
+  inputs: {
+    'Hiện JBDLine (vàng)': true,
+    'Baseline: Length': 70, 'Baseline: Phase': 5, 'Baseline: Power': 2,
+    'Baseline: Source': { value: 'close', options: ['close', 'open', 'high', 'low', 'hl2', 'hlc3', 'ohlc4'] },
+    'Hiện JBDLine Trễ (tím)': true,
+    'Slow Baseline: Length': 150, 'Slow Baseline: Phase': 0, 'Slow Baseline: Power': 2,
+    'Slow Baseline: Source': { value: 'close', options: ['close', 'open', 'high', 'low', 'hl2', 'hlc3', 'ohlc4'] },
+    'Tô màu nến khi cắt Baseline': true, 'Tam giác khi cắt Baseline': true,
+    'Tô màu nến khi cắt Baseline Trễ': false, 'Tam giác khi cắt Baseline Trễ': false,
+    'Hiện VVWAP': true,
+    'VVWAP: Khung': { value: 'W', options: ['D', 'W', 'M', '3M', '12M'] },
+    'VVWAP: Trọng số biến động': true,
+    'Màu Baseline': '#FAC31E', 'Màu Baseline Trễ': '#D42AF7', 'Màu nến đang chạy': '#F23645', 'Màu VVWAP': '#2962FF'
+  },
+  calc(ctx) {
+    const { input, n, ta, confirmed, volume, hlc3 } = ctx;
+    const RED = '#F23645', GREEN = '#089981', BLUE = '#2962FF', PURPLE = '#9C27B0';
+    const YELLOW = input['Màu Baseline'], VIOLET = input['Màu Baseline Trễ'], VVWAP_BLUE = input['Màu VVWAP'], LIVE = input['Màu nến đang chạy'];
+
+    // JMA đúng như hàm jma() trong Pine: biến e0, e1, e2, jmaValue lấy giá trị nến trước (nz = 0)
+    function jma(src, length, power, phase) {
+      const phaseRatio = phase < -100 ? 0.5 : phase > 100 ? 2.5 : phase / 100 + 1.5;
+      const beta = 0.45 * (length - 1) / (0.45 * (length - 1) + 2.0);
+      const alpha = Math.pow(beta, power);
+      const out = new Array(n).fill(null);
+      let e0 = 0, e1 = 0, e2 = 0, j = 0;
+      for (let i = 0; i < n; i++) {
+        const s = src[i];
+        if (s == null) continue;
+        e0 = (1 - alpha) * s + alpha * e0;
+        e1 = (s - e0) * (1 - beta) + beta * e1;
+        e2 = (e0 + phaseRatio * e1 - j) * Math.pow(1 - alpha, 2) + Math.pow(alpha, 2) * e2;
+        j = e2 + j;
+        out[i] = j;
+      }
+      return out;
+    }
+    // JMA bắt đầu từ 0 nên vài chục nến đầu chưa chuẩn: ẩn đoạn khởi động này
+    const warm = len => Math.max(30, len);
+
+    const lines = [], markers = [], barColors = new Array(n).fill(null);
+    const colFast = new Array(n).fill(null), colSlow = new Array(n).fill(null);
+
+    function baseline(key, srcKey, lenKey, phKey, pwKey, showKey, confColor, liveWidth, label, colArr, upColor, dnColor, upPos, dnPos, triKey) {
+      const src = ctx[input[srcKey]] || ctx.close, len = input[lenKey];
+      const bl = jma(src, len, input[pwKey], input[phKey]), w = warm(len);
+      const vis = bl.map((v, i) => i < w ? null : v);
+      if (input[showKey]) {
+        lines.push({ name: label, values: vis, color: LIVE, width: liveWidth, legendColor: confColor });   // Live
+        lines.push({ name: '', values: vis.map((v, i) => confirmed[i] ? v : null), color: confColor, width: 2 }); // Confirmed
+      }
+      for (let i = Math.max(1, w + 1); i < n; i++) {
+        if (!confirmed[i]) continue;
+        const up = src[i] > bl[i] && src[i - 1] <= bl[i - 1];      // ta.crossover(src, baseline)
+        const dn = src[i] < bl[i] && src[i - 1] >= bl[i - 1];      // ta.crossunder(src, baseline)
+        if (!up && !dn) continue;
+        colArr[i] = up ? upColor : dnColor;
+        if (input[triKey]) markers.push({ i, position: up ? upPos : dnPos, shape: up ? 'arrowUp' : 'arrowDown', color: up ? upColor : dnColor });
+      }
+    }
+    baseline('fast', 'Baseline: Source', 'Baseline: Length', 'Baseline: Phase', 'Baseline: Power', 'Hiện JBDLine (vàng)',
+             YELLOW, 2, 'Baseline', colFast, GREEN, RED, 'below', 'above', 'Tam giác khi cắt Baseline');
+    baseline('slow', 'Slow Baseline: Source', 'Slow Baseline: Length', 'Slow Baseline: Phase', 'Slow Baseline: Power', 'Hiện JBDLine Trễ (tím)',
+             VIOLET, 1, 'Baseline trễ', colSlow, BLUE, PURPLE, 'above', 'below', 'Tam giác khi cắt Baseline Trễ');
+
+    // màu nến: ưu tiên tín hiệu baseline trễ như trong Pine (finalBarColor)
+    for (let i = 0; i < n; i++) {
+      if (input['Tô màu nến khi cắt Baseline Trễ'] && colSlow[i]) barColors[i] = colSlow[i];
+      else if (input['Tô màu nến khi cắt Baseline'] && colFast[i]) barColors[i] = colFast[i];
+    }
+
+    // VVWAP: cộng dồn từ đầu mỗi kỳ (tuần/tháng…), trọng số = khối lượng × true range
+    if (input['Hiện VVWAP']) {
+      const key = ctx.period(input['VVWAP: Khung']), tr = ta.tr();
+      const vv = new Array(n).fill(null);
+      let sw = 0, spw = 0;
+      for (let i = 0; i < n; i++) {
+        const w = volume[i] * (input['VVWAP: Trọng số biến động'] ? tr[i] : 1), pw = hlc3[i] * w;
+        if (i === 0 || key[i] !== key[i - 1]) { sw = w; spw = pw; } else { sw += w; spw += pw; }
+        vv[i] = sw !== 0 ? spw / sw : null;
+      }
+      lines.push({ name: 'VVWAP ' + input['VVWAP: Khung'], values: vv, color: VVWAP_BLUE, width: 2 });
+    }
+    return { lines, markers, barColors };
+  }
+});
+</script>
+<script type="text/plain" id="ex-supertrend">
+indicator({
+  name: 'Supertrend',
+  pane: 'price',
+  inputs: { 'Độ dài ATR': 10, 'Hệ số': 3, 'Màu tăng': '#26b3a0', 'Màu giảm': '#f0565b', 'Hiện tín hiệu mua/bán': true },
+  calc({ close, hl2, ta, input, n }) {
+    const atr = ta.atr(input['Độ dài ATR']), m = input['Hệ số'];
+    const upLine = new Array(n).fill(null), dnLine = new Array(n).fill(null), markers = [];
+    let up = null, dn = null, dir = 1;
+    for (let i = 0; i < n; i++) {
+      if (atr[i] == null) continue;
+      let u = hl2[i] - m * atr[i], d = hl2[i] + m * atr[i];
+      if (up != null && close[i - 1] > up) u = Math.max(u, up);
+      if (dn != null && close[i - 1] < dn) d = Math.min(d, dn);
+      const prev = dir;
+      if (dir === -1 && dn != null && close[i] > dn) dir = 1;
+      else if (dir === 1 && up != null && close[i] < up) dir = -1;
+      up = u; dn = d;
+      if (dir === 1) upLine[i] = u; else dnLine[i] = d;
+      if (input['Hiện tín hiệu mua/bán'] && dir !== prev)
+        markers.push({ i, position: dir === 1 ? 'below' : 'above', shape: dir === 1 ? 'arrowUp' : 'arrowDown',
+                       color: dir === 1 ? input['Màu tăng'] : input['Màu giảm'], text: dir === 1 ? 'Mua' : 'Bán' });
+    }
+    return {
+      lines: [
+        { name: 'ST tăng', values: upLine, color: input['Màu tăng'], width: 2 },
+        { name: 'ST giảm', values: dnLine, color: input['Màu giảm'], width: 2 }
+      ],
+      fills: [
+        { a: upLine, b: hl2.map((v, i) => upLine[i] == null ? null : v), color: input['Màu tăng'] },
+        { a: dnLine, b: hl2.map((v, i) => dnLine[i] == null ? null : v), color: input['Màu giảm'] }
+      ],
+      markers
+    };
+  }
+});
+</script>
+<script type="text/plain" id="ex-structure">
+indicator({
+  name: 'Cấu trúc thị trường + Order Block',
+  pane: 'price',
+  inputs: { 'Độ dài đỉnh/đáy': 5, 'Ghi nhãn HH/HL/LH/LL': true, 'Hiện Order Block': true, 'Số OB tối đa mỗi phía': 3,
+            'Màu tăng': '#26b3a0', 'Màu giảm': '#f0565b' },
+  calc({ open, high, low, close, ta, input, n }) {
+    const L = input['Độ dài đỉnh/đáy'], UP = input['Màu tăng'], DN = input['Màu giảm'];
+    const ph = ta.pivothigh(high, L, L), pl = ta.pivotlow(low, L, L);
+    const segments = [], labels = [], obs = [];
+    let lastH = null, lastL = null, prevH = null, prevL = null, trend = 0;
+    for (let i = 0; i < n; i++) {
+      if (ph[i] != null) {
+        const j = i - L;
+        if (input['Ghi nhãn HH/HL/LH/LL'] && prevH != null)
+          labels.push({ i: j, price: high[j], text: ph[i] > prevH ? 'HH' : 'LH', place: 'above', style: 'text', color: ph[i] > prevH ? UP : DN });
+        prevH = ph[i]; lastH = { i: j, p: ph[i], done: false };
+      }
+      if (pl[i] != null) {
+        const j = i - L;
+        if (input['Ghi nhãn HH/HL/LH/LL'] && prevL != null)
+          labels.push({ i: j, price: low[j], text: pl[i] > prevL ? 'HL' : 'LL', place: 'below', style: 'text', color: pl[i] > prevL ? UP : DN });
+        prevL = pl[i]; lastL = { i: j, p: pl[i], done: false };
+      }
+      if (lastH && !lastH.done && close[i] > lastH.p) {
+        segments.push({ i1: lastH.i, p1: lastH.p, i2: i, p2: lastH.p, color: UP, style: 'dash', text: trend < 0 ? 'CHoCH' : 'BOS' });
+        lastH.done = true; trend = 1;
+        for (let j = i - 1; j > Math.max(lastH.i - 1, i - 40); j--)        // nến giảm cuối cùng trước cú bứt lên
+          if (close[j] < open[j]) { obs.push({ dir: 1, i1: j, top: high[j], bottom: low[j], end: null }); break; }
+      }
+      if (lastL && !lastL.done && close[i] < lastL.p) {
+        segments.push({ i1: lastL.i, p1: lastL.p, i2: i, p2: lastL.p, color: DN, style: 'dash', text: trend > 0 ? 'CHoCH' : 'BOS' });
+        lastL.done = true; trend = -1;
+        for (let j = i - 1; j > Math.max(lastL.i - 1, i - 40); j--)        // nến tăng cuối cùng trước cú gãy xuống
+          if (close[j] > open[j]) { obs.push({ dir: -1, i1: j, top: high[j], bottom: low[j], end: null }); break; }
+      }
+      for (const ob of obs)                                                   // OB bị phá khi nến đóng xuyên qua
+        if (ob.end == null && i > ob.i1 && (ob.dir === 1 ? close[i] < ob.bottom : close[i] > ob.top)) ob.end = i;
+    }
+    const boxes = [];
+    if (input['Hiện Order Block']) {
+      const k = input['Số OB tối đa mỗi phía'];
+      for (const d of [1, -1]) obs.filter(o => o.dir === d && o.end == null).slice(-k).forEach(o =>
+        boxes.push({ i1: o.i1, i2: null, extend: true, top: o.top, bottom: o.bottom, color: d === 1 ? UP : DN, text: d === 1 ? 'OB tăng' : 'OB giảm' }));
+    }
+    return { segments, labels, boxes };
+  }
+});
+</script>
+<script type="text/plain" id="ex-wavetrend">
+indicator({
+  name: 'WaveTrend',
+  pane: 'new',
+  inputs: { 'Độ dài kênh': 10, 'Độ dài trung bình': 21, 'Quá mua': 60, 'Quá bán': -60 },
+  calc({ hlc3, ta, input }) {
+    const n1 = input['Độ dài kênh'], n2 = input['Độ dài trung bình'];
+    const esa = ta.ema(hlc3, n1);
+    const d = ta.ema(hlc3.map((v, i) => esa[i] == null ? null : Math.abs(v - esa[i])), n1);
+    const ci = hlc3.map((v, i) => esa[i] == null || !d[i] ? null : (v - esa[i]) / (0.015 * d[i]));
+    const wt1 = ta.ema(ci, n2), wt2 = ta.sma(wt1, 4);
+    const diff = wt1.map((v, i) => v == null || wt2[i] == null ? null : v - wt2[i]);
+    return {
+      histograms: [{ name: 'Chênh lệch', values: diff, colors: diff.map(v => v >= 0 ? 'rgba(38,179,160,.45)' : 'rgba(240,86,91,.45)') }],
+      lines: [{ name: 'WT1', values: wt1, color: '#5d9cff' }, { name: 'WT2', values: wt2, color: '#f6a23c', style: 'dot' }],
+      hlines: [{ price: input['Quá mua'], color: '#f0565b' }, { price: input['Quá bán'], color: '#26b3a0' }, { price: 0 }]
+    };
+  }
+});
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+(() => {
+'use strict';
+const LW = window.LightweightCharts;
+
+/* ================= Bố cục nhiều chart =================
+   Mỗi chart là một bản của chính trang này (iframe ?slot=N), có cài đặt riêng.   */
+const QS = new URLSearchParams(location.search);
+/* ================= Không gian làm việc (workspace) =================
+   Mỗi không gian có cài đặt, chỉ báo, bản vẽ, danh sách theo dõi, bố cục riêng (tối đa 10 trên một máy).
+   "Của tôi" (default) dùng các khóa lưu cũ nên dữ liệu trước đây vẫn còn nguyên.                    */
+const WSREG_KEY = 'chartcuatoi.workspaces';
+const WS_MAX = 10;
+function wsRegistry(){
+  try{ const r = JSON.parse(localStorage.getItem(WSREG_KEY)); if(r && Array.isArray(r.list) && r.list.length) return r; }catch(e){}
+  return {list:[{id:'default', name:'Của tôi'}], current:'default'};
+}
+function saveRegistry(r){ try{ localStorage.setItem(WSREG_KEY, JSON.stringify(r)); }catch(e){} }
+let WSR = wsRegistry();
+if(!WSR.list.some(w => w.id === WSR.current)) WSR.current = WSR.list[0].id;
+const WS_ID = WSR.current;
+const wsNow = () => WSR.list.find(w => w.id === WS_ID) || WSR.list[0];
+const keyFor = (id, name) => id === 'default' ? `chartcuatoi.${name}` : `chartcuatoi.ws.${id}.${name}`;
+const KEY = name => keyFor(WS_ID, name);
+async function sha256hex(str){
+  try{
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }catch(e){   // trình duyệt không có crypto.subtle: băm dự phòng
+    let h1 = 0x811c9dc5, h2 = 0x1000193, out = '';
+    for(let r = 0; r < 8; r++){ for(let i = 0; i < str.length; i++){ h1 = Math.imul(h1 ^ str.charCodeAt(i) ^ r, 16777619) >>> 0; h2 = Math.imul(h2 + h1, 2246822519) >>> 0; } out += (h1 ^ h2).toString(16).padStart(8, '0'); }
+    return out.slice(0, 64);
+  }
+}
+const lockHash = pw => sha256hex('chartcuatoi-lock|' + pw);
+const cloudKey = (name, pw) => sha256hex('chartcuatoi|' + name.trim().toLowerCase() + '|' + pw);
+function reloadAll(){ if(QS.has('slot')) parent.postMessage({type:'chartcuatoi-reload'}, '*'); else location.reload(); }
+function isUnlocked(){ try{ return sessionStorage.getItem('chartcuatoi.unlock') === WS_ID; }catch(e){ return true; } }
+function renderLock(){
+  try{ const t = JSON.parse(localStorage.getItem(KEY('v3')) || '{}').theme; if(t) document.documentElement.dataset.theme = t; }catch(e){}
+  const w = wsNow();
+  document.body.replaceChildren(); document.body.className = 'locked';
+  const card = document.createElement('form'); card.className = 'lockcard';
+  card.innerHTML = `<h2>Không gian “<span></span>” có mật khẩu</h2>
+    <input type="password" autocomplete="current-password" aria-label="Mật khẩu" placeholder="Mật khẩu">
+    <button class="btn" type="submit">Mở</button><p class="pinfo" role="status"></p>
+    <div class="others"></div>`;
+  card.querySelector('h2 span').textContent = w.name;
+  const others = WSR.list.filter(x => x.id !== w.id);
+  if(others.length){
+    const box = card.querySelector('.others');
+    box.append('Hoặc chuyển sang: ');
+    for(const o of others){
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'linkbtn'; b.textContent = o.name + (o.pin ? ' 🔒' : '');
+      b.onclick = () => { WSR.current = o.id; saveRegistry(WSR); reloadAll(); };
+      box.append(b, ' ');
+    }
+  }
+  card.onsubmit = async e => {
+    e.preventDefault();
+    const pw = card.querySelector('input').value;
+    if(await lockHash(pw) === w.pin){ try{ sessionStorage.setItem('chartcuatoi.unlock', WS_ID); }catch(_){} reloadAll(); }
+    else card.querySelector('p').textContent = 'Sai mật khẩu.';
+  };
+  document.body.append(card);
+  card.querySelector('input').focus();
+}
+
+const IN_FRAME = QS.has('slot');
+const SLOT = Math.min(4, Math.max(1, parseInt(QS.get('slot'), 10) || 1));
+const LAYOUT_KEY = KEY('layout');
+const LAYOUTS = {'1':{n:1, label:'1 chart', icon:'<rect x="2" y="2" width="40" height="26" rx="2"/>'},
+  '2h':{n:2, label:'2 chart cạnh nhau', icon:'<rect x="2" y="2" width="40" height="26" rx="2"/><path d="M22 2v26"/>'},
+  '2v':{n:2, label:'2 chart trên dưới', icon:'<rect x="2" y="2" width="40" height="26" rx="2"/><path d="M2 15h40"/>'},
+  '4':{n:4, label:'4 chart', icon:'<rect x="2" y="2" width="40" height="26" rx="2"/><path d="M22 2v26M2 15h40"/>'}};
+function getLayout(){ try{ const v = localStorage.getItem(LAYOUT_KEY); return LAYOUTS[v] ? v : '1'; }catch(e){ return '1'; } }
+function setLayout(v){
+  if(IN_FRAME){ parent.postMessage({type:'chartcuatoi-layout', value:v}, '*'); return; }
+  try{ localStorage.setItem(LAYOUT_KEY, v); }catch(e){}
+  location.reload();
+}
+function renderHost(lay){
+  try{ const t = JSON.parse(localStorage.getItem(KEY('v3')) || '{}').theme; if(t) document.documentElement.dataset.theme = t; }catch(e){}
+  document.body.replaceChildren(); document.body.className = 'host';
+  const g = document.createElement('div'); g.className = 'grid g' + lay;
+  const base = location.href.split('#')[0].split('?')[0];
+  for(let k = 1; k <= LAYOUTS[lay].n; k++){
+    const f = document.createElement('iframe'); f.src = `${base}?slot=${k}`; f.title = `Chart ${k}`; g.appendChild(f);
+  }
+  document.body.appendChild(g);
+  addEventListener('message', e => {
+    const d = e.data;
+    if(d && d.type === 'chartcuatoi-layout' && LAYOUTS[d.value]){ try{ localStorage.setItem(LAYOUT_KEY, d.value); }catch(_){} location.reload(); }
+    if(d && d.type === 'chartcuatoi-reload') location.reload();
+  });
+}
+if(wsNow().pin && !isUnlocked()){ renderLock(); return; }
+if(!IN_FRAME && getLayout() !== '1'){ renderHost(getLayout()); return; }
+if(IN_FRAME) document.body.classList.add('framed');
+const STORE_KEY = SLOT > 1 ? KEY(`v3.s${SLOT}`) : KEY('v3');
+
+/* ================= Khung thời gian =================
+   Mỗi khung: [nến gốc tải về, cách ghép, độ dài]
+   sec    : ghép theo mốc giây kể từ 1970 (UTC) — giống cách Binance/TradingView cắt H8, H12, 3D
+   week   : ghép theo tuần (thứ Hai) — 2W, 3W
+   month  : ghép theo tháng dương lịch — 3M, 6M, 12M
+   wday   : cổ phiếu VN, ghép theo số phiên (thứ Hai–thứ Sáu)
+   vnhour : cổ phiếu VN, ghép nến 1 giờ trong cùng ngày tính từ 9:00                      */
+const TF_KEYS = ['M5','M15','M30','H1','H4','H8','H12','D','2D','3D','5D','W','2W','3W','1M','3M','6M','12M'];
+const TF_GROUP_START = new Set(['H1','D','W','1M']);
+const PLAN = {
+  crypto:{
+    M5:['5m','sec',300], M15:['15m','sec',900], M30:['30m','sec',1800], H1:['1h','sec',3600],
+    H4:['4h','sec',14400], H8:['4h','sec',28800], H12:['4h','sec',43200],
+    D:['1d','sec',86400], '2D':['1d','sec',172800], '3D':['1d','sec',259200], '5D':['1d','sec',432000],
+    W:['1w','week',1], '2W':['1w','week',2], '3W':['1w','week',3],
+    '1M':['1M','month',1], '3M':['1M','month',3], '6M':['1M','month',6], '12M':['1M','month',12]
+  },
+  vn:{
+    M5:['5m','sec',300], M15:['15m','sec',900], M30:['30m','sec',1800], H1:['1h','sec',3600],
+    H4:['1h','vnhour',4], H8:['1h','vnhour',8], H12:['1h','vnhour',12],
+    D:['1d','wday',1], '2D':['1d','wday',2], '3D':['1d','wday',3], '5D':['1d','wday',5],
+    W:['1w','week',1], '2W':['1w','week',2], '3W':['1w','week',3],
+    '1M':['1M','month',1], '3M':['1M','month',3], '6M':['1M','month',6], '12M':['1M','month',12]
+  },
+  us:{
+    M5:['5m','sec',300], M15:['15m','sec',900], M30:['30m','sec',1800], H1:['1h','sec',3600],
+    H4:['1h','vnhour',4], H8:['1h','vnhour',8], H12:['1h','vnhour',12],
+    D:['1d','wday',1], '2D':['1d','wday',2], '3D':['1d','wday',3], '5D':['1d','wday',5],
+    W:['1w','week',1], '2W':['1w','week',2], '3W':['1w','week',3],
+    '1M':['1M','month',1], '3M':['1M','month',3], '6M':['1M','month',6], '12M':['1M','month',12]
+  },
+  fx:{
+    M5:['5m','sec',300], M15:['15m','sec',900], M30:['30m','sec',1800], H1:['1h','sec',3600],
+    H4:['1h','sec',14400], H8:['1h','sec',28800], H12:['1h','sec',43200],
+    D:['1d','wday',1], '2D':['1d','wday',2], '3D':['1d','wday',3], '5D':['1d','wday',5],
+    W:['1w','week',1], '2W':['1w','week',2], '3W':['1w','week',3],
+    '1M':['1M','month',1], '3M':['1M','month',3], '6M':['1M','month',6], '12M':['1M','month',12]
+  }
+};
+const MARKETS = {crypto:{label:'Crypto', tag:'Crypto'}, vn:{label:'CK Việt Nam', tag:'VN'}, us:{label:'CK Mỹ', tag:'Mỹ'}, fx:{label:'Forex', tag:'FX'}};
+const MARKET_KEYS = Object.keys(MARKETS);
+const BASE_SEC = {'5m':300,'15m':900,'30m':1800,'1h':3600,'4h':14400,'1d':86400,'1w':604800,'1M':2629800};
+const INTRADAY = new Set(['M5','M15','M30','H1','H4','H8','H12']);
+const SESSION_TFS = new Set(['M5','M15','M30','H1']);
+const VN_OFF = 7*3600;
+// chênh giờ của thị trường so với UTC (để tính ngày/tuần/tháng đúng theo giờ địa phương)
+function nyOffsetSec(t){
+  let d = nyMin(t) - Math.floor((((t % 86400) + 86400) % 86400)/60);
+  if(d > 720) d -= 1440; if(d < -720) d += 1440;
+  return d*60;
+}
+function mktOff(t, m = S.market){
+  return m === 'vn' ? VN_OFF : m === 'us' ? nyOffsetSec(t) : m === 'fx' ? 7200 : 0;
+}
+const MAX_BASE = 15000;
+
+const LISTS = {
+  us:['SPX','NDX','DJI','VIX','SPY','QQQ','AAPL','MSFT','NVDA','AMZN','GOOGL','META','TSLA','AMD','AVGO','NFLX','JPM','BRK-B','COIN','MSTR','PLTR','SMCI','INTC','BA','DIS','KO','XOM'],
+  fx:['XAUUSD','XAGUSD','DXY','EURUSD','GBPUSD','USDJPY','AUDUSD','USDCAD','USDCHF','NZDUSD','EURJPY','GBPJPY','EURGBP','USDVND','USOIL','UKOIL'],
+  crypto:['BTC','ETH','SOL','BNB','XRP','DOGE','SUI','TON','ADA','AVAX','LINK','DOT','LTC','TRX','NEAR','APT','ARB','OP','INJ','TIA','SEI','FET','RENDER','ENA','ONDO','JUP','WLD','PEPE','WIF','BONK','PAXG'],
+  vn:['VNINDEX','VN30','HNX','UPCOM','ACB','BCM','BID','BVH','CTG','FPT','GAS','GVR','HDB','HPG','MBB','MSN','MWG','PLX','POW','SAB','SHB','SSB','SSI','STB','TCB','TPB','VCB','VHM','VIB','VIC','VJC','VNM','VPB','VRE','DGC','DIG','DXG','GEX','HSG','KBC','NKG','NVL','PDR','VCI','VHC','VIX','VND','HCM','REE','PNJ','KDH','NLG','EIB','LPB','OCB','MSB','PVS','SHS','CEO','IDC','BSR','ACV','VEA','MCH']
+};
+
+/* ================= Cài đặt chỉ báo (mặc định) ================= */
+const DEFAULT_CFG = {
+  mas:[
+    {on:true, type:'EMA', len:20,  color:'#2fb35a'},
+    {on:true, type:'EMA', len:200, color:'#e04848'}
+  ],
+  candle:{up:'', down:''},
+  vwap:{on:true, anchor:'D', color:''},
+  bb:{on:false, len:20, mult:2, color:''},
+  vol:{on:true, ma:0, color:''},
+  rsi:{on:true, len:14, t1:'EMA', l1:9, t2:'WMA', l2:45, levels:'80, 70, 50, 30, 20', height:40, color:'', c1:'', c2:''},
+  macd:{on:false, fast:12, slow:26, signal:9, c1:'', c2:''},
+  stoch:{on:false, rsiLen:14, stochLen:14, k:3, d:3, c1:'', c2:''},
+  sess:{on:true}, range:{on:true, color:'', poc:''},
+  strong:{on:false, len:20}
+};
+const MA_TYPES = ['EMA','SMA','WMA','RMA'];
+// màu chỉ báo: để trống = màu mặc định theo giao diện sáng/tối
+const IC_MAP = {
+  up:['candle','up','--up'], down:['candle','down','--down'],
+  vwap:['vwap','color','--vwap'], bb:['bb','color','--range'], volma:['vol','color','--muted'],
+  rsi:['rsi','color','--rsi'], rsi1:['rsi','c1','--ema9'], rsi2:['rsi','c2','--wma45'],
+  macd:['macd','c1','--vwap'], macds:['macd','c2','--ema9'], stk:['stoch','c1','--vwap'], std:['stoch','c2','--ema9'],
+  range:['range','color','--range'], poc:['range','poc','--poc']
+};
+function ic(n){ const [o, k, v] = IC_MAP[n]; return (S.cfg[o] && S.cfg[o][k]) || cssVar(v); }
+const NEW_MA_COLORS = ['#e2861a','#2c6ad8','#8653c4','#c4860a','#119383','#d0457f'];
+
+/* ================= Cài đặt lưu trên máy ================= */
+const defaults = {
+  market:'crypto', sym:{crypto:'BTC', vn:'VNINDEX', us:'AAPL', fx:'XAUUSD'}, tf:'H4', theme:null, proxy:'',
+  cfg:structuredClone(DEFAULT_CFG),
+  recents:{crypto:['BTC','ETH','SOL'], vn:['VNINDEX','HPG','FPT'], us:['SPX','AAPL','NVDA'], fx:['XAUUSD','EURUSD','DXY']}, src:{},
+  draw:{}, magnet:true, hideDraw:false, drawStyle:{color:'', w:1.5, dash:'solid'},
+  pos:{crypto:{acct:1000, risk:1}, vn:{acct:100000000, risk:1}, us:{acct:1000, risk:1}, fx:{acct:1000, risk:1}, rr:2},
+  compare:{crypto:[], vn:[], us:[], fx:[]}, plugins:[], watchOpen:null
+};
+let S = loadS();
+// chỉ báo mẫu đã cài: luôn dùng code mới nhất của trang (giữ nguyên thông số người dùng)
+for(const p of S.plugins || []){
+  if(!p.ex && (p.name || '').startsWith('Baseline + VVWAP') && (p.code || '').includes('Chuyển từ Pine Script "Baseline + VVWAP - Phong"')) p.ex = 'ex-baseline';
+  const src = p.ex && document.getElementById(p.ex);
+  if(src){ const c = src.textContent.trim(); if(c && c !== p.code) p.code = c; }
+}
+// cài sẵn Baseline + VVWAP một lần
+if(!(S.seen && S.seen.baseline)){
+  S.seen = {...(S.seen || {}), baseline:true};
+  const code = (document.getElementById('ex-baseline') || {}).textContent;
+  if(code && !S.plugins.some(p => (p.name || '').startsWith('Baseline + VVWAP')))
+    S.plugins.unshift({id:Math.random().toString(36).slice(2, 9), code:code.trim(), on:true, inputs:{}, name:'Baseline + VVWAP - Phong', ex:'ex-baseline'});
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(e){}
+}
+function loadS(){
+  const merge = o => ({...structuredClone(defaults), ...o,
+    sym:{...defaults.sym, ...(o.sym||{})}, recents:{...defaults.recents, ...(o.recents||{})},
+    src:{...(o.src||{})}, draw:{...(o.draw||{})},
+    drawStyle:{...defaults.drawStyle, ...(o.drawStyle||{})},
+    pos:{...Object.fromEntries(MARKET_KEYS.map(m => [m, {...defaults.pos[m], ...((o.pos||{})[m]||{})}])), rr:(o.pos||{}).rr || 2},
+    compare:{...defaults.compare, ...(o.compare||{})}, seen:{...(o.seen||{})}, plugins:Array.isArray(o.plugins) ? o.plugins : [],
+    cfg:mergeCfg(o.cfg)});
+  try{
+    const raw = localStorage.getItem(STORE_KEY) || (SLOT > 1 ? localStorage.getItem(KEY('v3')) : null);
+    if(raw) return merge(JSON.parse(raw));
+    const old = WS_ID === 'default' ? localStorage.getItem('chartcuatoi.v2') : null;      // mang cài đặt từ bản trước sang
+    if(old){
+      const o = JSON.parse(old), cfg = structuredClone(DEFAULT_CFG), I = o.ind || {};
+      cfg.mas[0].on = I.ema20 !== false; cfg.mas[1].on = I.ema200 !== false;
+      for(const k of ['vwap','sess','range','vol','rsi','strong']) if(k in I) cfg[k].on = !!I[k];
+      return merge({...o, cfg});
+    }
+  }catch(e){}
+  return structuredClone(defaults);
+}
+function mergeCfg(c){
+  const d = structuredClone(DEFAULT_CFG);
+  if(!c) return d;
+  for(const k of Object.keys(d)) if(k !== 'mas' && c[k]) d[k] = {...d[k], ...c[k]};
+  if(Array.isArray(c.mas)) d.mas = c.mas.map(m => ({...{on:true,type:'EMA',len:20,color:'#2fb35a'}, ...m}));
+  return d;
+}
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(e){} try{ cloudSchedule(); }catch(e){} }
+if(S.theme) document.documentElement.dataset.theme = S.theme;
+if(!PLAN.crypto[S.tf]) S.tf = 'H4';
+
+/* ================= DOM ================= */
+const $ = id => document.getElementById(id);
+const el = {
+  chart:$('chart'), symbol:$('symbol'), symlist:$('symlist'), price:$('price'), chg:$('chg'), status:$('status'),
+  source:$('source'), countdown:$('countdown'), market:$('market'), tfs:$('tfs'), inds:$('inds'),
+  legends:$('legends'), msg:$('msg'), msgText:$('msgText'), retry:$('retry'), hint:$('hint'),
+  msgSet:$('msgSet'), recents:$('recents'), themeBtn:$('themeBtn'), setBtn:$('setBtn'),
+  setDlg:$('setDlg'), proxyInput:$('proxyInput'), indDlg:$('indDlg'), indForm:$('indForm'), indReset:$('indReset'),
+  tools:$('tools'), props:$('props'), cmpBtn:$('cmpBtn'), cmpDlg:$('cmpDlg'), cmpInput:$('cmpInput'), cmpAdd:$('cmpAdd'), cmpList:$('cmpList'),
+  wsBtn:$('wsBtn'), wsDlg:$('wsDlg'), wsForm:$('wsForm'),
+  watch:$('watch'), wBtn:$('wBtn'), wBody:$('wBody'), wEdit:$('wEdit'), wClose:$('wClose'), wAddGroup:$('wAddGroup'),
+  replay:$('replay'), rpBtn:$('rpBtn'), rpDate:$('rpDate'), rpBack:$('rpBack'), rpPlay:$('rpPlay'), rpFwd:$('rpFwd'),
+  rpSpeed:$('rpSpeed'), rpPick:$('rpPick'), rpExit:$('rpExit'), layBtn:$('layBtn'), layDlg:$('layDlg'), layGrid:$('layGrid'),
+  plugList:$('plugList'), plugCode:$('plugCode'), plugAdd:$('plugAdd'), plugMsg:$('plugMsg'), plugExamples:$('plugExamples'), plugSection:$('plugSection')
+};
+function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+const tz = t => t - new Date(t*1000).getTimezoneOffset()*60;   // hiển thị theo giờ máy
+const isVN = () => S.market === 'vn';
+const sym = () => S.sym[S.market];
+
+/* ================= Mạng & proxy ================= */
+class SrcErr extends Error{ constructor(kind, msg){ super(msg || kind); this.kind = kind; } }
+function proxied(url){ return S.proxy.replace(/\/+$/, '') + '/?url=' + encodeURIComponent(url); }
+async function getJSON(url, proxyable = true){
+  const read = async r => ({status:r.status, json:await r.json().catch(() => null)});
+  try{ return await read(await fetch(url)); }
+  catch(e){
+    if(proxyable && S.proxy){
+      try{ return await read(await fetch(proxied(url))); }catch(e2){}
+    }
+    throw new SrcErr('net');
+  }
+}
+const num = k => ({t:+k[0]/1000, o:+k[1], h:+k[2], l:+k[3], c:+k[4], v:+k[5]});
+const cols = j => j.t.map((t,i) => ({t:+t, o:+j.o[i], h:+j.h[i], l:+j.l[i], c:+j.c[i], v:+(j.v ? j.v[i] : 0)}));
+
+/* ================= Nguồn dữ liệu =================
+   fetch(sym, base, {end, recent}) trả về nến tăng dần theo thời gian.
+   end: lấy nến TRƯỚC thời điểm này (giây). recent: chỉ lấy vài nến mới nhất để cập nhật. */
+const BN_REST = ['https://api.binance.com','https://data-api.binance.vision'];
+const BN_WS = ['wss://stream.binance.com:9443','wss://data-stream.binance.vision'];
+const VN_SPAN = {'5m':25,'15m':70,'30m':140,'1h':400,'1d':4500,'1w':11000,'1M':11000};   // số ngày mỗi lần tải
+const VN_RECENT = {'5m':2,'15m':3,'30m':4,'1h':6,'1d':12,'1w':40,'1M':130};
+const VN_INDEX = /^(VNINDEX|VN30|VN100|HNX|HNXINDEX|HNX30|UPCOM|UPCOMINDEX|VNMID|VNSML|VNXALL)$/;
+
+const SOURCES = {
+  binance:{
+    label:'Binance', market:'crypto', live:'ws', pages:5,
+    iv:{'5m':'5m','15m':'15m','30m':'30m','1h':'1h','4h':'4h','1d':'1d','1w':'1w','1M':'1M'},
+    async fetch(s, base, o){
+      let last;
+      for(const host of BN_REST){
+        try{
+          const {status, json} = await getJSON(`${host}/api/v3/klines?symbol=${s}USDT&interval=${this.iv[base]}&limit=${o.recent ? 5 : 1000}${o.end ? `&endTime=${o.end*1000 - 1}` : ''}`, false);
+          if(status === 400) throw new SrcErr('notfound');
+          if(status !== 200 || !Array.isArray(json)) throw new SrcErr('http');
+          return json.map(num);
+        }catch(e){ if(e.kind === 'notfound') throw e; last = e; }
+      }
+      throw last;
+    }
+  },
+  okx:{
+    label:'OKX', market:'crypto', live:'poll', pages:8,
+    iv:{'5m':'5m','15m':'15m','30m':'30m','1h':'1H','4h':'4H','1d':'1Dutc','1w':'1Wutc','1M':'1Mutc'},
+    async fetch(s, base, o){
+      const q = `instId=${s}-USDT&bar=${this.iv[base]}`;
+      const url = o.end ? `https://www.okx.com/api/v5/market/history-candles?${q}&after=${o.end*1000}&limit=100`
+                        : `https://www.okx.com/api/v5/market/candles?${q}&limit=${o.recent ? 5 : 300}`;
+      const {json} = await getJSON(url);
+      if(!json) throw new SrcErr('http');
+      if(json.code === '51001') throw new SrcErr('notfound');
+      if(json.code !== '0') throw new SrcErr('http');
+      if(!o.end && !json.data.length) throw new SrcErr('notfound');
+      return json.data.map(num).reverse();
+    }
+  },
+  bybit:{
+    label:'Bybit', market:'crypto', live:'poll', pages:4,
+    iv:{'5m':'5','15m':'15','30m':'30','1h':'60','4h':'240','1d':'D','1w':'W','1M':'M'},
+    async fetch(s, base, o){
+      const {json} = await getJSON(`https://api.bybit.com/v5/market/kline?category=spot&symbol=${s}USDT&interval=${this.iv[base]}&limit=${o.recent ? 5 : 1000}${o.end ? `&end=${o.end*1000 - 1}` : ''}`);
+      if(!json) throw new SrcErr('http');
+      if(json.retCode === 10001) throw new SrcErr('notfound');
+      if(json.retCode !== 0) throw new SrcErr('http');
+      const list = (json.result && json.result.list) || [];
+      if(!o.end && !list.length) throw new SrcErr('notfound');
+      return list.map(num).reverse();
+    }
+  },
+  mexc:{
+    label:'MEXC', market:'crypto', live:'poll', pages:4,
+    iv:{'5m':'5m','15m':'15m','30m':'30m','1h':'60m','4h':'4h','1d':'1d','1w':'1W','1M':'1M'},
+    async fetch(s, base, o){
+      const {status, json} = await getJSON(`https://api.mexc.com/api/v3/klines?symbol=${s}USDT&interval=${this.iv[base]}&limit=${o.recent ? 5 : 1000}${o.end ? `&endTime=${o.end*1000 - 1}` : ''}`);
+      if(status === 400) throw new SrcErr('notfound');
+      if(status !== 200 || !Array.isArray(json)) throw new SrcErr('http');
+      if(!o.end && !json.length) throw new SrcErr('notfound');
+      return json.map(num);
+    }
+  },
+  vndirect:{
+    label:'VNDirect', market:'vn', live:'poll', pages:1,
+    iv:{'5m':'5','15m':'15','30m':'30','1h':'60','1d':'D','1w':'W','1M':'M'},
+    async fetch(s, base, o){
+      const to = o.end ? o.end - 1 : Math.floor(Date.now()/1000) + 86400;
+      const from = to - (o.recent ? VN_RECENT[base] : VN_SPAN[base])*86400;
+      const {json} = await getJSON(`https://dchart-api.vndirect.com.vn/dchart/history?resolution=${this.iv[base]}&symbol=${s}&from=${from}&to=${to}`);
+      if(!json) throw new SrcErr('http');
+      if(json.s !== 'ok' || !json.t || !json.t.length){ if(!o.end && !o.recent) throw new SrcErr('notfound'); return []; }
+      return cols(json);
+    }
+  },
+  dnse:{
+    label:'DNSE', market:'vn', live:'poll', pages:1,
+    iv:{'5m':'5','15m':'15','30m':'30','1h':'1H','1d':'1D','1w':'1W'},
+    async fetch(s, base, o){
+      const to = o.end ? o.end - 1 : Math.floor(Date.now()/1000) + 86400;
+      const from = to - (o.recent ? VN_RECENT[base] : VN_SPAN[base])*86400;
+      const kind = VN_INDEX.test(s) ? 'index' : 'stock';
+      const {json} = await getJSON(`https://services.entrade.com.vn/chart-api/v2/ohlcs/${kind}?from=${from}&to=${to}&symbol=${s}&resolution=${this.iv[base]}`);
+      if(!json) throw new SrcErr('http');
+      if(!json.t || !json.t.length){ if(!o.end && !o.recent) throw new SrcErr('notfound'); return []; }
+      return cols(json);
+    }
+  }
+};
+SOURCES.yahoo = {
+  label:'Yahoo Finance', market:['us','fx'], live:'poll', pages:3,
+  iv:{'5m':'5m','15m':'15m','30m':'30m','1h':'60m','1d':'1d','1w':'1wk','1M':'1mo'},
+  async fetch(s, base, o){
+    const m = o.m || S.market, now = Math.floor(Date.now()/1000);
+    const p2 = o.end ? o.end - 1 : now + 3600;
+    let p1 = p2 - (o.recent ? YH_RECENT : YH_SPAN)[base]*86400;
+    const lim = YH_LIMIT[base]; if(lim) p1 = Math.max(p1, now - lim*86400);   // Yahoo chỉ giữ dữ liệu phút ~60 ngày, giờ ~730 ngày
+    if(p1 >= p2) return [];
+    const {status, json} = await getJSON(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym(s, m))}?interval=${this.iv[base]}&period1=${p1}&period2=${p2}&includePrePost=false`);
+    const ch = json && json.chart;
+    if(!ch) throw new SrcErr(status === 404 ? 'notfound' : 'http');
+    const r = ch.result && ch.result[0];
+    if(ch.error || !r || !r.timestamp || !r.timestamp.length){
+      if(!o.end && !o.recent && (status === 404 || (ch.error && /not found|delisted|No data/i.test(ch.error.description || '')) || !r)) throw new SrcErr('notfound');
+      if(!o.end && !o.recent) throw new SrcErr('notfound');
+      return [];
+    }
+    const q = r.indicators.quote[0], out = [];
+    r.timestamp.forEach((t, i) => {
+      if(q.close[i] == null || q.open[i] == null) return;
+      out.push({t, o:q.open[i], h:q.high[i] ?? q.close[i], l:q.low[i] ?? q.close[i], c:q.close[i], v:q.volume[i] || 0});
+    });
+    // bỏ nến trùng thời gian (đôi khi Yahoo trả nến hiện tại 2 lần)
+    return out.filter((b, i) => i === out.length - 1 || out[i+1].t > b.t);
+  }
+};
+const YH_SPAN = {'5m':20,'15m':55,'30m':55,'1h':200,'1d':4000,'1w':9000,'1M':12000};
+const YH_RECENT = {'5m':2,'15m':3,'30m':4,'1h':7,'1d':10,'1w':40,'1M':130};
+const YH_LIMIT = {'5m':59,'15m':59,'30m':59,'1h':729};
+const YH_ALIAS = {
+  us:{SPX:'^GSPC', SP500:'^GSPC', NDX:'^NDX', NASDAQ:'^IXIC', IXIC:'^IXIC', DJI:'^DJI', DOW:'^DJI', VIX:'^VIX', RUT:'^RUT'},
+  fx:{XAUUSD:'GC=F', GOLD:'GC=F', XAGUSD:'SI=F', SILVER:'SI=F', DXY:'DX-Y.NYB', USOIL:'CL=F', WTI:'CL=F', UKOIL:'BZ=F', BRENT:'BZ=F'}
+};
+function yahooSym(s, m){
+  const a = (YH_ALIAS[m] || {})[s]; if(a) return a;
+  if(m === 'fx' && /^[A-Z]{6}$/.test(s)) return s + '=X';
+  return s;
+}
+const srcFor = (src, m) => [].concat(src.market).includes(m);
+const ORDER = {crypto:['binance','okx','bybit','mexc'], vn:['vndirect','dnse'], us:['yahoo'], fx:['yahoo']};
+
+/* ================= Ghép nến ================= */
+function bucketKey(t, kind, size){
+  const off = mktOff(t), lt = t + off, day = Math.floor(lt/86400);
+  switch(kind){
+    case 'sec':   return Math.floor(t/size);
+    case 'week':  return Math.floor(Math.floor((day - 4)/7)/size);          // 1970-01-05 là thứ Hai
+    case 'month': { const d = new Date(lt*1000); return Math.floor((d.getUTCFullYear()*12 + d.getUTCMonth())/size); }
+    case 'wday':  { const x = day - 4, w = Math.floor(x/7), dow = x - w*7; return Math.floor((w*5 + Math.min(dow,4))/size); }
+    case 'vnhour':{ const min = Math.floor((lt - day*86400)/60), open = S.market === 'us' ? 570 : 540;   // VN 9:00, Mỹ 9:30
+      return day*10 + Math.max(0, Math.floor((min - open)/(size*60))); }
+  }
+}
+function bucketEndMs(key, kind, size){
+  switch(kind){
+    case 'sec':   return (key+1)*size*1000;
+    case 'week':  return (4 + (key+1)*size*7)*86400000;
+    case 'month': { const mi = (key+1)*size; return Date.UTC(Math.floor(mi/12), mi % 12, 1); }
+    default: return null;
+  }
+}
+function aggregate(base, kind, size){
+  const out = []; let cur = null;
+  for(const b of base){
+    const k = bucketKey(b.t, kind, size);
+    if(cur && k === cur.key){ if(b.h > cur.h) cur.h = b.h; if(b.l < cur.l) cur.l = b.l; cur.c = b.c; cur.v += b.v; }
+    else { cur = {t:b.t, o:b.o, h:b.h, l:b.l, c:b.c, v:b.v, key:k}; out.push(cur); }
+  }
+  for(const b of out){ const e = bucketEndMs(b.key, kind, size); b.ct = e == null ? null : e - 1; }
+  // bỏ nến đầu nếu dữ liệu bắt đầu giữa chừng một nến ghép
+  if(kind === 'sec' && out.length > 1 && out[0].t !== out[0].key*size) out.shift();
+  return out;
+}
+
+
+
+/* ================= Chỉ báo ================= */
+function sma(vals, n){
+  const out = new Array(vals.length).fill(null);
+  let sum = 0, cnt = 0;
+  for(let i=0;i<vals.length;i++){
+    const v = vals[i];
+    if(v == null){ sum = 0; cnt = 0; continue; }
+    sum += v; cnt++;
+    if(cnt > n){ sum -= vals[i-n]; cnt = n; }
+    if(cnt === n) out[i] = sum/n;
+  }
+  return out;
+}
+function ema(vals, n, alpha){
+  const out = new Array(vals.length).fill(null), k = alpha || 2/(n+1);
+  let prev = null, sum = 0, cnt = 0;
+  for(let i=0;i<vals.length;i++){
+    const v = vals[i]; if(v == null) continue;
+    if(prev === null){ sum += v; cnt++; if(cnt === n){ prev = sum/n; out[i] = prev; } }
+    else { prev = v*k + prev*(1-k); out[i] = prev; }
+  }
+  return out;
+}
+const rma = (vals, n) => ema(vals, n, 1/n);
+function wma(vals, n){
+  const out = new Array(vals.length).fill(null), den = n*(n+1)/2;
+  for(let i=n-1;i<vals.length;i++){
+    let s = 0, ok = true;
+    for(let j=0;j<n;j++){ const v = vals[i-n+1+j]; if(v == null){ ok = false; break; } s += v*(j+1); }
+    if(ok) out[i] = s/den;
+  }
+  return out;
+}
+function ma(type, vals, n){
+  n = Math.max(1, Math.round(n));
+  return type === 'SMA' ? sma(vals, n) : type === 'WMA' ? wma(vals, n) : type === 'RMA' ? rma(vals, n) : ema(vals, n);
+}
+function rsi(c, n){
+  const out = new Array(c.length).fill(null);
+  let ag = 0, al = 0;
+  const val = () => al === 0 ? 100 : (ag === 0 ? 0 : 100 - 100/(1 + ag/al));
+  for(let i=1;i<c.length;i++){
+    const ch = c[i]-c[i-1], g = ch>0?ch:0, l = ch<0?-ch:0;
+    if(i <= n){ ag += g; al += l; if(i === n){ ag/=n; al/=n; out[i] = val(); } }
+    else { ag = (ag*(n-1)+g)/n; al = (al*(n-1)+l)/n; out[i] = val(); }
+  }
+  return out;
+}
+function stdev(vals, mean, n){
+  const out = new Array(vals.length).fill(null);
+  for(let i=n-1;i<vals.length;i++){
+    if(mean[i] == null) continue;
+    let s = 0; for(let j=i-n+1;j<=i;j++){ const d = vals[j]-mean[i]; s += d*d; }
+    out[i] = Math.sqrt(s/n);
+  }
+  return out;
+}
+function anchorKey(t, a){
+  const lt = t + mktOff(t), day = Math.floor(lt/86400);
+  if(a === 'W') return Math.floor((day - 4)/7);
+  if(a === 'M'){ const d = new Date(lt*1000); return d.getUTCFullYear()*12 + d.getUTCMonth(); }
+  return day;
+}
+function vwap(b, anchor){
+  const out = new Array(b.length).fill(null);
+  let key = null, pv = 0, vv = 0;
+  for(let i=0;i<b.length;i++){
+    const k = anchorKey(b[i].t, anchor);
+    if(k !== key){ key = k; pv = 0; vv = 0; }
+    const tp = (b[i].h + b[i].l + b[i].c)/3;
+    pv += tp*b[i].v; vv += b[i].v;
+    out[i] = vv > 0 ? pv/vv : tp;
+  }
+  return out;
+}
+function stochRsi(c, C){
+  const r = rsi(c, C.rsiLen), n = C.stochLen, raw = new Array(c.length).fill(null);
+  for(let i=0;i<c.length;i++){
+    let lo = Infinity, hi = -Infinity, ok = true;
+    for(let j=i-n+1;j<=i;j++){ if(j < 0 || r[j] == null){ ok = false; break; } lo = Math.min(lo, r[j]); hi = Math.max(hi, r[j]); }
+    if(ok) raw[i] = hi === lo ? 0 : (r[i]-lo)/(hi-lo)*100;
+  }
+  const k = sma(raw, C.k);
+  return {k, d:sma(k, C.d)};
+}
+function atrAt(i, n = 14){
+  let s = 0, cnt = 0;
+  for(let j=Math.max(1, i-n+1); j<=i && j<bars.length; j++){
+    const b = bars[j], pc = bars[j-1].c;
+    s += Math.max(b.h-b.l, Math.abs(b.h-pc), Math.abs(b.l-pc)); cnt++;
+  }
+  return cnt ? s/cnt : 0;
+}
+const nyFmt = new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour12:false,hour:'2-digit',minute:'2-digit'});
+const nyCache = new Map();
+function nyMin(sec){
+  let r = nyCache.get(sec); if(r != null) return r;
+  const p = {}; for(const x of nyFmt.formatToParts(new Date(sec*1000))) p[x.type] = x.value;
+  let h = +p.hour; if(h === 24) h = 0;
+  r = h*60 + +p.minute; nyCache.set(sec, r); return r;
+}
+// Giờ New York: Á 18:00–02:00 · London 02:00–08:00 · New York 08:00–12:00
+function sessionOf(sec){
+  const m = nyMin(sec);
+  if(m >= 1080 || m < 120) return 'asia';
+  if(m < 480) return 'london';
+  if(m < 720) return 'ny';
+  return null;
+}
+function asiaRanges(b, sess){
+  const hi = new Array(b.length).fill(null), lo = hi.slice(), poc = hi.slice();
+  let i = 0;
+  while(i < b.length){
+    if(sess[i] !== 'asia'){ i++; continue; }
+    const start = i; while(i < b.length && sess[i] === 'asia') i++;
+    const end = i - 1;
+    if(i >= b.length) break;
+    if(start === 0 && nyMin(b[0].t) !== 1080) continue;
+    let H = -Infinity, L = Infinity;
+    for(let j=start;j<=end;j++){ H = Math.max(H,b[j].h); L = Math.min(L,b[j].l); }
+    const N = 60, bins = new Array(N).fill(0), step = (H-L)/N || 1;
+    for(let j=start;j<=end;j++){
+      const a = Math.max(0, Math.min(N-1, Math.floor((b[j].l-L)/step)));
+      const z = Math.max(0, Math.min(N-1, Math.floor((b[j].h-L)/step)));
+      const share = b[j].v/(z-a+1);
+      for(let k=a;k<=z;k++) bins[k] += share;
+    }
+    let mk = 0; for(let k=1;k<N;k++) if(bins[k] > bins[mk]) mk = k;
+    const P = L + (mk+0.5)*step;
+    let j = i;
+    while(j < b.length && sess[j] !== 'asia'){ hi[j] = H; lo[j] = L; poc[j] = P; j++; }
+  }
+  return {hi, lo, poc};
+}
+
+/* ================= Trạng thái ================= */
+let baseBars = [], bars = [], fullBars = [], calc = {};
+let srcName = null, loadToken = 0;
+let ws = null, wsTimer = null, wsHostIdx = 0, wsBackoff = 1000, pollTimer = null;
+let loadingOlder = false, noMoreOlder = false;
+const plan = () => PLAN[S.market][S.tf];
+const sessOK = () => (S.market === 'crypto' || S.market === 'fx') && SESSION_TFS.has(S.tf);
+function tfSeconds(){
+  const [, kind, size] = plan();
+  return kind === 'sec' ? size : kind === 'vnhour' ? 3600*size : kind === 'wday' ? 86400*size : kind === 'week' ? 604800*size : 2629800*size;
+}
+const ANCHOR_SEC = {D:86400, W:604800, M:2629800};
+const vwapOK = () => tfSeconds() < ANCHOR_SEC[S.cfg.vwap.anchor];
+
+function rebuildBars(){
+  const [, kind, size] = plan();
+  fullBars = aggregate(baseBars, kind, size);
+  // khi replay: chỉ ghép từ dữ liệu trước mốc, để nến và chỉ báo không "nhìn trước" tương lai
+  bars = replay.on && replay.until != null && replay.until !== Infinity
+    ? aggregate(baseBars.filter(b => b.t < replay.until), kind, size) : fullBars;
+}
+function compute(){
+  const C = S.cfg, c = bars.map(x => x.c);
+  calc = {mas: C.mas.map(m => m.on ? ma(m.type, c, m.len) : null)};
+  if(C.vwap.on && vwapOK()) calc.vwap = vwap(bars, C.vwap.anchor);
+  if(C.bb.on){
+    const mid = sma(c, C.bb.len), sd = stdev(c, mid, C.bb.len);
+    calc.bb = {mid, up:mid.map((m,i) => m == null ? null : m + C.bb.mult*sd[i]), lo:mid.map((m,i) => m == null ? null : m - C.bb.mult*sd[i])};
+  }
+  if(C.vol.on && C.vol.ma > 0) calc.volma = sma(bars.map(b => b.v), C.vol.ma);
+  if(C.rsi.on){ const r = rsi(c, C.rsi.len); calc.rsi = {r, m1:ma(C.rsi.t1, r, C.rsi.l1), m2:ma(C.rsi.t2, r, C.rsi.l2)}; }
+  if(C.macd.on){
+    const f = ema(c, C.macd.fast), s = ema(c, C.macd.slow);
+    const m = f.map((v,i) => v == null || s[i] == null ? null : v - s[i]);
+    const sig = ema(m, C.macd.signal);
+    calc.macd = {m, sig, hist:m.map((v,i) => v == null || sig[i] == null ? null : v - sig[i])};
+  }
+  if(C.stoch.on) calc.stoch = stochRsi(c, C.stoch);
+  if(C.strong.on) calc.strongE = ema(c, C.strong.len);
+  calc.plugins = runPlugins();
+  if(sessOK() && (C.sess.on || C.range.on)){
+    calc.sess = bars.map(x => sessionOf(x.t));
+    if(C.range.on) calc.range = asiaRanges(bars, calc.sess);
+  }
+}
+
+/* ================= Biểu đồ ================= */
+let markersApi = null;
+let chart = null, series = {}, binds = [], subPanes = [], timeIndex = new Map(), drawnCount = 0;
+let prec = 2;
+function precisionFor(p, m = S.market){
+  if(m === 'vn') return 2;
+  if(m === 'us') return p >= 1 ? 2 : 4;
+  if(m === 'fx') return p >= 500 ? 2 : p >= 20 ? 3 : 5;
+  if(p >= 1000) return 2; if(p >= 10) return 3; if(p >= 1) return 4;
+  if(p >= 0.01) return 5; if(p >= 0.0001) return 7; return 9;
+}
+const fmt = (v, d = prec) => v == null || !isFinite(v) ? '–' : v.toLocaleString('en-US',{minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtVol = new Intl.NumberFormat('en',{notation:'compact', maximumFractionDigits:2});
+const fmtSigned = (v, d) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d);
+
+function lineData(arr){
+  return bars.map((b,i) => arr && arr[i] != null ? {time:tz(b.t), value:arr[i]} : {time:tz(b.t)});
+}
+function segData(arr){
+  const out = [];
+  for(let i=0;i<bars.length;i++){
+    if(arr[i] == null) continue;
+    const last = i === bars.length-1 || arr[i+1] == null;
+    out.push(last ? {time:tz(bars[i].t), value:arr[i], color:'rgba(0,0,0,0)'} : {time:tz(bars[i].t), value:arr[i]});
+  }
+  return out;
+}
+function parseLevels(s){ return String(s).split(/[,; ]+/).map(Number).filter(v => isFinite(v) && v >= 0 && v <= 100); }
+
+function buildChart(keepRange){
+  if(chart){ chart.remove(); chart = null; }
+  series = {}; binds = []; subPanes = [];
+  const C = S.cfg;
+  chart = LW.createChart(el.chart, {
+    autoSize:true,
+    layout:{
+      background:{type:'solid', color:cssVar('--panel')}, textColor:cssVar('--muted'),
+      fontFamily:getComputedStyle(document.body).fontFamily, fontSize:11, attributionLogo:false,
+      panes:{separatorColor:cssVar('--line'), separatorHoverColor:cssVar('--accent-soft'), enableResize:true}
+    },
+    grid:{vertLines:{color:cssVar('--grid')}, horzLines:{color:cssVar('--grid')}},
+    rightPriceScale:{borderColor:cssVar('--line')},
+    timeScale:{borderColor:cssVar('--line'), timeVisible:INTRADAY.has(S.tf), secondsVisible:false, rightOffset:8},
+    crosshair:{mode:LW.CrosshairMode.Normal},
+    localization:{locale:'vi-VN'}
+  });
+  const line = (color, extra = {}) => ({color, lineWidth:2, lastValueVisible:false, priceLineVisible:false, crosshairMarkerVisible:false, ...extra});
+  const add = (type, opts, pane, get, kind = 'line') => { const s = chart.addSeries(type, opts, pane); binds.push({s, get, kind}); return s; };
+
+  if(sessOK() && C.sess.on){
+    series.sess = chart.addSeries(LW.AreaSeries, {priceScaleId:'sess', lastValueVisible:false, priceLineVisible:false, crosshairMarkerVisible:false,
+      lineWidth:1, lineColor:'rgba(0,0,0,0)', topColor:'rgba(0,0,0,0)', bottomColor:'rgba(0,0,0,0)',
+      autoscaleInfoProvider:() => ({priceRange:{minValue:0, maxValue:1}})});
+    chart.priceScale('sess').applyOptions({scaleMargins:{top:0,bottom:0}, visible:false});
+  }
+  if(C.vol.on){
+    series.vol = chart.addSeries(LW.HistogramSeries, {priceScaleId:'vol', lastValueVisible:false, priceLineVisible:false, priceFormat:{type:'volume'}});
+    chart.priceScale('vol').applyOptions({scaleMargins:{top:0.82,bottom:0}, visible:false});
+    if(calc.volma) add(LW.LineSeries, line(ic('volma'), {priceScaleId:'vol', lineWidth:1}), 0, () => calc.volma);
+  }
+  const up = ic('up'), down = ic('down');
+  series.candle = chart.addSeries(LW.CandlestickSeries, {
+    upColor:up, downColor:down, borderUpColor:up, borderDownColor:down, wickUpColor:up, wickDownColor:down,
+    priceFormat:{type:'custom', formatter:p => fmt(p), minMove:Math.pow(10,-prec)}
+  });
+  if(calc.range && C.range.on){
+    series.rHi = chart.addSeries(LW.LineSeries, line(ic('range'), {lineWidth:1}));
+    series.rLo = chart.addSeries(LW.LineSeries, line(ic('range'), {lineWidth:1}));
+    series.poc = chart.addSeries(LW.LineSeries, line(ic('poc'), {lineWidth:1, lineStyle:LW.LineStyle.Dashed}));
+  }
+  if(calc.bb){
+    const bc = ic('range');
+    add(LW.LineSeries, line(bc, {lineWidth:1}), 0, () => calc.bb.up);
+    add(LW.LineSeries, line(bc, {lineWidth:1, lineStyle:LW.LineStyle.Dotted}), 0, () => calc.bb.mid);
+    add(LW.LineSeries, line(bc, {lineWidth:1}), 0, () => calc.bb.lo);
+  }
+  if(calc.vwap) add(LW.LineSeries, line(ic('vwap'), {lineWidth:1.5}), 0, () => calc.vwap);
+  // vẽ MA dài trước để MA ngắn nằm trên
+  C.mas.map((m, i) => ({m, i})).filter(x => x.m.on).sort((a,b) => b.m.len - a.m.len)
+    .forEach(({m, i}) => add(LW.LineSeries, line(m.color), 0, () => calc.mas[i]));
+
+  const pAdd = (x, pane) => {
+    const id = x.p.id;
+    x.out.histograms.forEach((hs, k) => add(LW.HistogramSeries, {color:hs.color || cssVar('--muted'), lastValueVisible:false, priceLineVisible:false,
+      ...(pane === 0 ? {priceScaleId:'plug-' + id} : {})}, pane, () => { const o = pluginOut(id); return o && o.out ? o.out.histograms[k] : null; }, 'phist'));
+    x.out.lines.forEach((ln, k) => add(LW.LineSeries, line(ln.color || cssVar('--draw'), {lineWidth:ln.width || 1.5, lineStyle:LSTYLE[ln.style] || 0}),
+      pane, () => { const o = pluginOut(id); return o && o.out ? o.out.lines[k] : null; }, 'pline'));
+    if(pane === 0 && x.out.histograms.length) chart.priceScale('plug-' + id).applyOptions({scaleMargins:{top:0.75, bottom:0}, visible:false});
+  };
+  for(const x of calc.plugins || []) if(x.out && x.pane === 'price') pAdd(x, 0);
+
+  let pane = 1;
+  const rsiScale = () => ({priceRange:{minValue:0, maxValue:100}});
+  if(calc.rsi){
+    const p = pane++;
+    const r = add(LW.LineSeries, line(ic('rsi'), {lineWidth:1.5, lastValueVisible:true, autoscaleInfoProvider:rsiScale, priceFormat:{type:'price',precision:1,minMove:0.1}}), p, () => calc.rsi.r);
+    add(LW.LineSeries, line(ic('rsi1'), {lineWidth:1.5, autoscaleInfoProvider:rsiScale}), p, () => calc.rsi.m1);
+    add(LW.LineSeries, line(ic('rsi2'), {lineWidth:1.5, autoscaleInfoProvider:rsiScale}), p, () => calc.rsi.m2);
+    for(const lv of parseLevels(C.rsi.levels))
+      r.createPriceLine({price:lv, color:cssVar('--lvl'), lineWidth:1, lineStyle:lv===50?LW.LineStyle.Dotted:LW.LineStyle.Dashed, axisLabelVisible:false});
+    subPanes.push('rsi');
+  }
+  if(calc.macd){
+    const p = pane++;
+    add(LW.HistogramSeries, {lastValueVisible:false, priceLineVisible:false, priceFormat:{type:'price', precision:prec, minMove:Math.pow(10,-prec)}}, p, () => calc.macd.hist, 'macdhist');
+    add(LW.LineSeries, line(ic('macd'), {lineWidth:1.5}), p, () => calc.macd.m);
+    add(LW.LineSeries, line(ic('macds'), {lineWidth:1.5}), p, () => calc.macd.sig);
+    subPanes.push('macd');
+  }
+  if(calc.stoch){
+    const p = pane++;
+    const k = add(LW.LineSeries, line(ic('stk'), {lineWidth:1.5, autoscaleInfoProvider:rsiScale}), p, () => calc.stoch.k);
+    add(LW.LineSeries, line(ic('std'), {lineWidth:1.5, autoscaleInfoProvider:rsiScale}), p, () => calc.stoch.d);
+    for(const lv of [80, 50, 20]) k.createPriceLine({price:lv, color:cssVar('--lvl'), lineWidth:1, lineStyle:LW.LineStyle.Dashed, axisLabelVisible:false});
+    subPanes.push('stoch');
+  }
+  for(const x of calc.plugins || []){
+    if(!x.out || x.pane !== 'new') continue;
+    const p = pane++, first = binds.length;
+    pAdd(x, p);
+    const host = binds[first] ? binds[first].s : null;
+    if(host) for(const hl of x.out.hlines) host.createPriceLine({price:hl.price, color:hl.color || cssVar('--lvl'), lineWidth:1, lineStyle:LSTYLE[hl.style] ?? 2, axisLabelVisible:false});
+    subPanes.push('plug:' + x.p.id);
+  }
+  if(cmpList().length){
+    const p = pane++; series.cmp = [];
+    const pf = {type:'custom', formatter:v => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`, minMove:0.01};
+    const mk = (s, color) => { const se = chart.addSeries(LW.LineSeries, {color, lineWidth:1.5, lastValueVisible:true, priceLineVisible:false, crosshairMarkerVisible:false, priceFormat:pf}, p); series.cmp.push({s:se, sym:s, color, pct:null}); };
+    mk(null, cssVar('--text'));
+    cmpList().forEach((s, i) => mk(s, CMP_COLORS[i % CMP_COLORS.length]));
+    series.cmp[0].s.createPriceLine({price:0, color:cssVar('--lvl'), lineWidth:1, lineStyle:LW.LineStyle.Dashed, axisLabelVisible:false});
+    subPanes.push('cmp');
+  }
+  // chiều cao các cửa sổ: RSI theo % đã đặt (mặc định 40%), cửa sổ khác 15%, phần còn lại cho giá
+  const panes = chart.panes();
+  const W = subPanes.map(k => k === 'rsi' ? C.rsi.height : k === 'cmp' ? 18 : 15);
+  const used = W.reduce((a, b) => a + b, 0), mainW = Math.max(25, 100 - used);
+  panes[0].setStretchFactor(mainW);
+  W.forEach((w, i) => {
+    if(!panes[i+1]) return;
+    chart.priceScale('right', i+1).applyOptions({scaleMargins:{top:0.08, bottom:0.08}});
+    panes[i+1].setStretchFactor(w);
+  });
+
+  series.candle.attachPrimitive(pluginLayer);
+  series.candle.attachPrimitive(drawLayer);
+  markersApi = LW.createSeriesMarkers(series.candle, []);
+  setAllData();
+  if(keepRange) chart.timeScale().setVisibleLogicalRange(keepRange);
+  updateCompare();
+  chart.subscribeCrosshairMove(onCrosshair);
+  chart.timeScale().subscribeVisibleLogicalRangeChange(onRange);
+  buildLegends();
+  requestAnimationFrame(() => { placeLegends(); renderLegend(null); });
+}
+const sessColor = s => s ? cssVar('--' + s) : 'rgba(0,0,0,0)';
+function isClosed(i){
+  const b = bars[i];
+  return b.ct != null ? b.ct < Date.now() : i < bars.length - 1;
+}
+function strongMarkers(){
+  const out = [], e = calc.strongE, up = ic('up'), dn = ic('down');
+  for(let i=1;i<bars.length;i++){
+    const b = bars[i], p = bars[i-1], E = e[i], Ep = e[i-1];
+    if(E == null || Ep == null || !isClosed(i)) continue;
+    const rng = b.h - b.l; if(rng <= 0) continue;
+    if(Math.abs(b.c - b.o) < rng*0.5) continue;
+    if(b.c > b.o && b.c > E && (b.o < E || b.l <= E || p.c < Ep))
+      out.push({time:tz(b.t), position:'belowBar', color:up, shape:'arrowUp', size:1});
+    else if(b.c < b.o && b.c < E && (b.o > E || b.h >= E || p.c > Ep))
+      out.push({time:tz(b.t), position:'aboveBar', color:dn, shape:'arrowDown', size:1});
+  }
+  return out;
+}
+function histPoint(arr, i){
+  const v = arr[i], t = tz(bars[i].t);
+  if(v == null) return {time:t};
+  const prev = i > 0 ? arr[i-1] : null, rising = prev == null || v >= prev;
+  const col = v >= 0 ? (rising ? ic('up') : ic('up') + '88') : (rising ? ic('down') + '88' : ic('down'));
+  return {time:t, value:v, color:col};
+}
+function plinePoint(ln, i){
+  const t = tz(bars[i].t), v = ln && ln.values ? ln.values[i] : null;
+  if(v == null || !isFinite(v)) return {time:t};
+  const next = ln.values[i+1], gap = i < bars.length - 1 && (next == null || !isFinite(next));
+  return {time:t, value:v, color:gap ? 'rgba(0,0,0,0)' : ((ln.colors && ln.colors[i]) || ln.color || cssVar('--draw'))};
+}
+function phistPoint(hs, i){
+  const t = tz(bars[i].t), v = hs && hs.values ? hs.values[i] : null;
+  if(v == null || !isFinite(v)) return {time:t};
+  return {time:t, value:v, color:(hs.colors && hs.colors[i]) || hs.color || cssVar('--muted')};
+}
+function setAllData(){
+  timeIndex = new Map(bars.map((b,i) => [tz(b.t), i]));
+  drawnCount = bars.length;
+  const up = ic('up'), down = ic('down');
+  const bcol = pluginBarColors();
+  series.candle.setData(bars.map((b, i) => candlePoint(b, i, bcol)));
+  if(series.vol) series.vol.setData(bars.map(b => ({time:tz(b.t), value:b.v, color:(b.c>=b.o?up:down) + '55'})));
+  if(series.sess) series.sess.setData(bars.map((b,i) => { const c = sessColor(calc.sess[i]); return {time:tz(b.t), value:1, topColor:c, bottomColor:c, lineColor:'rgba(0,0,0,0)'}; }));
+  if(series.rHi && calc.range){
+    series.rHi.setData(segData(calc.range.hi));
+    series.rLo.setData(segData(calc.range.lo));
+    series.poc.setData(segData(calc.range.poc));
+  }
+  for(const b of binds){
+    const arr = b.get();
+    b.s.setData(b.kind === 'macdhist' ? bars.map((_, i) => histPoint(arr, i)) : b.kind === 'pline' ? bars.map((_, i) => plinePoint(arr, i)) : b.kind === 'phist' ? bars.map((_, i) => phistPoint(arr, i)) : lineData(arr));
+  }
+  if(markersApi){
+    const mk = [...(calc.strongE ? strongMarkers() : []), ...pluginMarkers()].sort((a, b) => a.time - b.time);
+    markersApi.setMarkers(mk);
+  }
+  pluginLayer.update();
+}
+function updateLast(){
+  const i = bars.length - 1, b = bars[i], t = tz(b.t);
+  const up = ic('up'), down = ic('down');
+  series.candle.update(candlePoint(b, i, pluginBarColors()));
+  if(series.vol) series.vol.update({time:t, value:b.v, color:(b.c>=b.o?up:down) + '55'});
+  for(const bd of binds){
+    const arr = bd.get(); if(!arr) continue;
+    try{
+      bd.s.update(bd.kind === 'macdhist' ? histPoint(arr, i) : bd.kind === 'pline' ? plinePoint(arr, i) : bd.kind === 'phist' ? phistPoint(arr, i) : (arr[i] != null ? {time:t, value:arr[i]} : {time:t}));
+    }catch(e){}
+  }
+  pluginLayer.update();
+}
+
+/* ================= Chú thích ================= */
+let legendEls = [];
+function buildLegends(){
+  legendEls = [0, ...subPanes].map((_, i) => { const d = document.createElement('div'); d.className = 'legend'; d.dataset.pane = i; return d; });
+  el.legends.replaceChildren(...legendEls);
+}
+function item(label, value, color){
+  const s = document.createElement('span');
+  const b = document.createElement('b'); b.textContent = label; s.appendChild(b);
+  const v = document.createElement('span'); v.textContent = value; if(color) v.style.color = color;
+  s.appendChild(v); return s;
+}
+function renderLegend(i){
+  if(!bars.length || !legendEls.length) return;
+  if(i == null) i = bars.length - 1;
+  const C = S.cfg, b = bars[i], col = b.c >= b.o ? ic('up') : ic('down');
+  const L0 = [item('O', fmt(b.o), col), item('H', fmt(b.h), col), item('L', fmt(b.l), col), item('C', fmt(b.c), col)];
+  if(series.vol) L0.push(item('Vol', fmtVol.format(b.v)));
+  C.mas.forEach((m, k) => { if(m.on && calc.mas[k]) L0.push(item(`${m.type} ${m.len}`, fmt(calc.mas[k][i]), m.color)); });
+  if(calc.vwap) L0.push(item('VWAP', fmt(calc.vwap[i]), ic('vwap')));
+  if(calc.bb) L0.push(item(`BB ${C.bb.len}`, `${fmt(calc.bb.lo[i])} · ${fmt(calc.bb.mid[i])} · ${fmt(calc.bb.up[i])}`, ic('bb')));
+  if(series.rHi && calc.range && calc.range.hi[i] != null){
+    L0.push(item('Range Á', `${fmt(calc.range.lo[i])} – ${fmt(calc.range.hi[i])}`, ic('range')));
+    L0.push(item('POC', fmt(calc.range.poc[i]), ic('poc')));
+  }
+  for(const x of calc.plugins || []){
+    if(x.err){ L0.push(item(x.name, 'lỗi, xem Chỉ báo ngoài', ic('down'))); continue; }
+    if(x.pane !== 'price') continue;
+    for(const ln of x.out.lines) if(ln.name && ln.values && ln.values[i] != null) L0.push(item(ln.name, fmt(ln.values[i]), ln.legendColor || (ln.colors && ln.colors[i]) || ln.color));
+  }
+  legendEls[0].replaceChildren(...L0);
+  subPanes.forEach((k, j) => {
+    const L = legendEls[j+1];
+    if(k === 'rsi') L.replaceChildren(
+      item(`RSI ${C.rsi.len}`, fmt(calc.rsi.r[i],1), ic('rsi')),
+      item(`${C.rsi.t1} ${C.rsi.l1}`, fmt(calc.rsi.m1[i],1), ic('rsi1')),
+      item(`${C.rsi.t2} ${C.rsi.l2}`, fmt(calc.rsi.m2[i],1), ic('rsi2')));
+    if(k === 'macd'){
+      const d = Math.min(prec + 1, 8);
+      L.replaceChildren(
+        item(`MACD ${C.macd.fast} ${C.macd.slow} ${C.macd.signal}`, fmt(calc.macd.m[i], d), ic('macd')),
+        item('Signal', fmt(calc.macd.sig[i], d), ic('macds')),
+        item('Hist', fmt(calc.macd.hist[i], d)));
+    }
+    if(k.startsWith('plug:')){
+      const x = pluginOut(k.slice(5));
+      if(x && x.out) L.replaceChildren(item(x.name, ''), ...[...x.out.lines, ...x.out.histograms].filter(s => s.name).map(s => {
+        const v = s.values ? s.values[i] : null;
+        return item(s.name, v == null ? '–' : v.toLocaleString('en-US', {maximumFractionDigits:Math.abs(v) >= 100 ? 2 : 4}), (s.colors && s.colors[i]) || s.color);
+      }));
+    }
+    if(k === 'cmp') L.replaceChildren(item('So sánh', ''), ...series.cmp.map(c => {
+      const v = c.pct ? c.pct[i] : null;
+      const name = c.sym == null ? sym() : c.sym;
+      if(c.sym != null && cmpData[c.sym] === null) return item(name, 'không tải được', c.color);
+      return item(name, v == null ? '–' : `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`, c.color);
+    }));
+    if(k === 'stoch') L.replaceChildren(
+      item(`Stoch RSI ${C.stoch.rsiLen} ${C.stoch.stochLen}`, ''),
+      item('K', fmt(calc.stoch.k[i],1), ic('stk')),
+      item('D', fmt(calc.stoch.d[i],1), ic('std')));
+  });
+}
+function placeLegends(){
+  if(!chart) return;
+  const panes = chart.panes(); let top = 0;
+  for(let i=1;i<legendEls.length && i<panes.length;i++){
+    top += panes[i-1].getHeight() + 1;
+    legendEls[i].style.top = (top + 6) + 'px';
+  }
+}
+function onCrosshair(p){
+  placeLegends();
+  const i = p && p.time != null ? timeIndex.get(p.time) : null;
+  renderLegend(i == null ? null : i);
+}
+new ResizeObserver(() => { placeLegends(); drawLayer.update(); }).observe(el.chart);
+
+/* ================= Công cụ vẽ =================
+   Bản vẽ lưu theo thời gian thật (giây UTC) và giá, nên vẫn đúng chỗ khi đổi khung thời gian.
+   Lưu riêng cho từng mã.                                                                    */
+const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.618];
+const FIB_COLORS = ['#8a96a3','#e0484e','#e2861a','#2fb35a','#119383','#2c6ad8','#8a96a3','#8653c4','#d0457f'];
+const TOOLS = [
+  {k:'cursor', label:'Con trỏ (Esc)', icon:'<path d="M6 3l12 9-5.5 1L10 19z"/>'},
+  {k:'trend', label:'Đường xu hướng (đường chéo)', icon:'<path d="M4 19L20 5"/><circle cx="4.5" cy="18.5" r="1.6"/><circle cx="19.5" cy="5.5" r="1.6"/>'},
+  {k:'ray', label:'Tia ngang', icon:'<path d="M5 12h16"/><circle cx="5" cy="12" r="1.8"/>'},
+  {k:'hline', label:'Đường ngang', icon:'<path d="M2 12h20"/><circle cx="12" cy="12" r="1.8"/>'},
+  {k:'rect', label:'Hình chữ nhật', icon:'<rect x="4" y="6" width="16" height="12" rx="1"/>'},
+  {k:'brush', label:'Bút vẽ tự do', icon:'<path d="M3 17c2.5 0 3-5 6-5s2.5 5 5.5 5S19 9 21 7"/>'},
+  {k:'fib', label:'Fibonacci thoái lui', icon:'<path d="M3 5h18M3 10h18M3 14h18M3 19h18"/><path d="M5 19L19 5" stroke-dasharray="2 2"/>'},
+  {k:'ew5', label:'Sóng Elliott 1-2-3-4-5', icon:'<path d="M2 19l4-7 3 3 5-11 3 6 5-6"/>'},
+  {k:'abc', label:'Sóng điều chỉnh A-B-C', icon:'<path d="M3 5l6 11 5-6 7 10"/>'},
+  {k:'long', label:'Vị thế Long', icon:'<rect x="4" y="4" width="16" height="8" rx="1"/><rect x="4" y="12" width="16" height="6" rx="1" stroke-dasharray="2 2"/><path d="M12 10V6M10 8l2-2 2 2"/>'},
+  {k:'short', label:'Vị thế Short', icon:'<rect x="4" y="6" width="16" height="6" rx="1" stroke-dasharray="2 2"/><rect x="4" y="12" width="16" height="8" rx="1"/><path d="M12 14v4M10 16l2 2 2-2"/>'},
+];
+const NEED = {ew5:6, abc:4};                     // số điểm cần bấm
+const WAVE_LABELS = {ew5:['0','1','2','3','4','5'], abc:['0','A','B','C']};
+const DASH = {solid:[], dash:[7,4], dot:[2,3]};
+let tool = 'cursor', drawings = [], selected = null, draft = null, drag = null;
+const drawKey = () => `${S.market}:${sym()}`;
+function loadDrawings(){ drawings = structuredClone(S.draw[drawKey()] || []); selected = null; draft = null; drag = null; updateToolbar(); renderProps(); drawLayer.update(); }
+function saveDrawings(){ if(drawings.length) S.draw[drawKey()] = drawings; else delete S.draw[drawKey()]; save(); }
+const uid = () => Math.random().toString(36).slice(2, 9);
+const isPos = d => d.type === 'long' || d.type === 'short';
+
+// đổi qua lại giữa thời gian thật và vị trí trên trục ngang (kể cả ngoài vùng có nến)
+function timeToLogical(t){
+  const n = bars.length; if(!n) return null;
+  const dur = tfSeconds();
+  if(t <= bars[0].t) return (t - bars[0].t)/dur;
+  if(t >= bars[n-1].t) return n - 1 + (t - bars[n-1].t)/dur;
+  let lo = 0, hi = n - 1;
+  while(hi - lo > 1){ const m = (lo + hi) >> 1; if(bars[m].t <= t) lo = m; else hi = m; }
+  return lo + (t - bars[lo].t)/(bars[hi].t - bars[lo].t);
+}
+function logicalToTime(l){
+  const n = bars.length, dur = tfSeconds();
+  if(l <= 0) return bars[0].t + l*dur;
+  if(l >= n - 1) return bars[n-1].t + (l - (n - 1))*dur;
+  const i = Math.floor(l), f = l - i;
+  return bars[i].t + f*(bars[i+1].t - bars[i].t);
+}
+const xOf = t => { const l = timeToLogical(t); return l == null ? null : chart.timeScale().logicalToCoordinate(l); };
+const yOf = p => series.candle.priceToCoordinate(p);
+function pointAt(x, y, raw){
+  const l = chart.timeScale().coordinateToLogical(x);
+  let price = series.candle.coordinateToPrice(y);
+  if(l == null || price == null) return null;
+  let t = logicalToTime(l);
+  if(S.magnet && !raw){
+    const i = Math.round(l);
+    if(i >= 0 && i < bars.length){
+      const b = bars[i];
+      let best = null, bd = 28;
+      for(const v of [b.o, b.h, b.l, b.c]){ const d = Math.abs(yOf(v) - y); if(d < bd){ bd = d; best = v; } }
+      if(best != null){ price = best; t = b.t; }
+    }
+  }
+  return {t, p:price};
+}
+
+// Lớp vẽ gắn vào chuỗi nến
+class DrawLayer{
+  constructor(){ this._req = null; this._view = {zOrder:() => 'top', renderer:() => ({draw:target => target.useMediaCoordinateSpace(sc => paint(sc.context, sc.mediaSize))})}; }
+  attached(p){ this._req = p.requestUpdate; }
+  detached(){ this._req = null; }
+  updateAllViews(){}
+  paneViews(){ return [this._view]; }
+  update(){ if(this._req) this._req(); }
+}
+const drawLayer = new DrawLayer();
+
+const ptsXY = d => d.pts.map(q => ({x:xOf(q.t), y:yOf(q.p)}));
+function handlesOf(d){
+  switch(d.type){
+    case 'trend': case 'rect': case 'fib': case 'ew5': case 'abc': return ptsXY(d);
+    case 'ray': return [{x:xOf(d.pts[0].t), y:yOf(d.pts[0].p)}];
+    case 'hline': return [{x:paintW/2, y:yOf(d.pts[0].p)}];
+    case 'long': case 'short': {
+      const x0 = xOf(d.t0), x1 = xOf(d.t1);
+      return [{x:x0, y:yOf(d.entry)}, {x:x0, y:yOf(d.tp)}, {x:x0, y:yOf(d.sl)}, {x:x1, y:yOf(d.entry)}];
+    }
+  }
+  return [];
+}
+function styleOf(d){ return {color:d.color || cssVar('--draw'), w:d.w || 1.5, dash:DASH[d.dash] || DASH.solid}; }
+function rgba(hex, a){
+  const h = hex.replace('#','');
+  if(h.length !== 6) return hex;
+  return `rgba(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)},${a})`;
+}
+let paintW = 9999;
+function label(ctx, text, x, y, bg, fg, align = 'left'){
+  ctx.setLineDash([]);
+  ctx.font = '11px "Be Vietnam Pro", system-ui, sans-serif';
+  const w = ctx.measureText(text).width + 10, h = 18;
+  let lx = align === 'right' ? x - w : align === 'center' ? x - w/2 : x;
+  lx = Math.max(2, Math.min(lx, paintW - w - 2));   // không để nhãn tràn ra ngoài
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(lx, y - h/2, w, h, 4); ctx.fill();
+  ctx.fillStyle = fg; ctx.textBaseline = 'middle'; ctx.fillText(text, lx + 5, y + 0.5);
+}
+function polyline(ctx, P){
+  ctx.beginPath();
+  P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y));
+  ctx.stroke();
+}
+function paint(ctx, size){
+  paintW = size.width;
+  paintReplayPick(ctx, size);
+  if(!chart || !bars.length || S.hideDraw) return;
+  const list = draft ? [...drawings, draft] : drawings;
+  for(const d of list){
+    try{ paintOne(ctx, size, d, d === selected || d === draft); }catch(e){}
+  }
+}
+
+/* ---- tính khối lượng cho vị thế Long/Short ---- */
+const priceUnit = () => isVN() && !VN_INDEX.test(sym()) ? 1000 : 1;   // giá cổ phiếu VN tính theo nghìn đồng
+const posDefaults = () => S.pos[S.market];
+function posInfo(d){
+  const unit = priceUnit(), riskPer = Math.abs(d.entry - d.sl)*unit;
+  const acct = d.acct ?? posDefaults().acct, rp = d.risk ?? posDefaults().risk;
+  if(!(acct > 0) || !(rp > 0) || !(riskPer > 0)) return null;
+  let qty = acct*rp/100/riskPer;
+  if(unit === 1000) qty = Math.floor(qty/100)*100;          // lô 100 cổ phiếu
+  return {qty, loss:qty*riskPer, gain:qty*Math.abs(d.tp - d.entry)*unit, value:qty*d.entry*unit, acct};
+}
+const fmtMoney = v => isVN() ? `${Math.round(v).toLocaleString('vi-VN')} đ` : `${v.toLocaleString('en-US',{maximumFractionDigits:2})} ${S.market === 'crypto' ? 'USDT' : 'USD'}`;
+const fmtQty = q => isVN() ? `${q.toLocaleString('vi-VN')} cp` : q.toLocaleString('en-US',{maximumSignificantDigits:6}) + (S.market === 'us' ? ' cp' : '');
+
+function paintOne(ctx, size, d, sel){
+  const st = styleOf(d);
+  ctx.lineWidth = st.w; ctx.strokeStyle = st.color; ctx.setLineDash(st.dash);
+  const H = handlesOf(d);
+  if(H.some(h => h.y == null)) return;
+  switch(d.type){
+    case 'trend': {
+      if(H.some(h => h.x == null)) return;
+      let [a, b] = H, end = b;
+      if(d.ext && a.x !== b.x){
+        const dir = b.x > a.x ? size.width : 0;
+        end = {x:dir, y:a.y + (b.y - a.y)*(dir - a.x)/(b.x - a.x)};
+      }
+      polyline(ctx, [a, end]);
+      break;
+    }
+    case 'hline': case 'ray': {
+      const x0 = d.type === 'ray' ? H[0].x : 0;
+      if(x0 == null) return;
+      polyline(ctx, [{x:x0, y:H[0].y}, {x:size.width, y:H[0].y}]);
+      label(ctx, fmt(d.pts[0].p), size.width - 4, H[0].y - 11, st.color, '#fff', 'right');
+      break;
+    }
+    case 'rect': {
+      if(H.some(h => h.x == null)) return;
+      const x = Math.min(H[0].x, H[1].x), y = Math.min(H[0].y, H[1].y), w = Math.abs(H[1].x - H[0].x), h = Math.abs(H[1].y - H[0].y);
+      ctx.fillStyle = rgba(st.color, 0.12); ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h);
+      break;
+    }
+    case 'brush': {
+      const P = ptsXY(d).filter(q => q.x != null && q.y != null);
+      if(P.length > 1){ ctx.lineJoin = 'round'; ctx.lineCap = 'round'; polyline(ctx, P); }
+      break;
+    }
+    case 'ew5': case 'abc': {
+      if(H.some(h => h.x == null)) return;
+      polyline(ctx, H);
+      const L = WAVE_LABELS[d.type], ps = d.pts.map(q => q.p);
+      H.forEach((h, i) => {
+        if(i === 0) return;
+        const nb = [ps[i-1], ps[i+1]].filter(v => v != null);
+        const high = nb.every(v => ps[i] >= v);
+        const ly = h.y + (high ? -15 : 15);
+        ctx.setLineDash([]); ctx.fillStyle = st.color;
+        ctx.beginPath(); ctx.arc(h.x, ly, 9, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = '600 11px "Be Vietnam Pro", system-ui, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(L[i], h.x, ly + 0.5); ctx.textAlign = 'left';
+      });
+      break;
+    }
+    case 'fib': {
+      if(H.some(h => h.x == null)) return;
+      const [a, b] = d.pts, xl = Math.min(H[0].x, H[1].x), xr = Math.max(H[0].x, H[1].x);
+      let prevY = null;
+      ctx.setLineDash([]);
+      FIB_LEVELS.forEach((lv, k) => {
+        const price = b.p + (a.p - b.p)*lv, y = yOf(price); if(y == null) return;
+        const c = FIB_COLORS[k];
+        if(prevY != null && k <= 6){ ctx.fillStyle = rgba(c, 0.07); ctx.fillRect(xl, Math.min(prevY, y), xr - xl, Math.abs(y - prevY)); }
+        ctx.strokeStyle = c; ctx.lineWidth = 1; polyline(ctx, [{x:xl, y}, {x:xr, y}]);
+        ctx.font = '11px "Be Vietnam Pro", system-ui, sans-serif'; ctx.fillStyle = c; ctx.textBaseline = 'bottom';
+        ctx.fillText(`${lv} (${fmt(price)})`, xl + 4, y - 2);
+        prevY = y;
+      });
+      ctx.strokeStyle = st.color; ctx.lineWidth = st.w; ctx.setLineDash([4, 4]); polyline(ctx, H);
+      break;
+    }
+    case 'long': case 'short': {
+      const [E, T, Lo, R] = H; if(E.x == null || R.x == null) return;
+      const xl = Math.min(E.x, R.x), w = Math.abs(R.x - E.x);
+      const up = cssVar('--up'), dn = cssVar('--down');
+      ctx.setLineDash([]);
+      ctx.fillStyle = rgba(up, 0.16); ctx.fillRect(xl, Math.min(E.y, T.y), w, Math.abs(T.y - E.y));
+      ctx.fillStyle = rgba(dn, 0.16); ctx.fillRect(xl, Math.min(E.y, Lo.y), w, Math.abs(Lo.y - E.y));
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = up; polyline(ctx, [{x:xl, y:T.y}, {x:xl + w, y:T.y}]);
+      ctx.strokeStyle = dn; polyline(ctx, [{x:xl, y:Lo.y}, {x:xl + w, y:Lo.y}]);
+      ctx.strokeStyle = cssVar('--muted'); polyline(ctx, [{x:xl, y:E.y}, {x:xl + w, y:E.y}]);
+      const tpPct = (d.tp - d.entry)/d.entry*100, slPct = (d.sl - d.entry)/d.entry*100;
+      const rr = Math.abs(d.tp - d.entry)/(Math.abs(d.entry - d.sl) || 1e-12);
+      const info = posInfo(d), cx = xl + w/2, isLong = d.type === 'long';
+      label(ctx, `Chốt lời ${fmt(d.tp)} (${fmtSigned(tpPct, 2)}%)${info ? ' · +' + fmtMoney(info.gain) : ''}`, cx, T.y + (isLong ? -12 : 12), up, '#fff', 'center');
+      label(ctx, `Cắt lỗ ${fmt(d.sl)} (${fmtSigned(slPct, 2)}%)${info ? ' · −' + fmtMoney(info.loss) : ''}`, cx, Lo.y + (isLong ? 12 : -12), dn, '#fff', 'center');
+      label(ctx, `${isLong ? 'Long' : 'Short'} ${fmt(d.entry)} · R:R ${rr.toFixed(2)}${info ? ' · KL ' + fmtQty(info.qty) : ''}`, cx, E.y, cssVar('--panel'), cssVar('--text'), 'center');
+      break;
+    }
+  }
+  if(sel){
+    ctx.setLineDash([]);
+    for(const h of H){
+      if(h.x == null || h.y == null) continue;
+      ctx.fillStyle = cssVar('--panel'); ctx.strokeStyle = isPos(d) ? cssVar('--muted') : st.color; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(h.x, h.y, 5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    }
+    if(d.type === 'brush'){
+      const P = ptsXY(d).filter(q => q.x != null && q.y != null);
+      const xs = P.map(q => q.x), ys = P.map(q => q.y);
+      ctx.strokeStyle = st.color; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.strokeRect(Math.min(...xs) - 4, Math.min(...ys) - 4, Math.max(...xs) - Math.min(...xs) + 8, Math.max(...ys) - Math.min(...ys) + 8);
+    }
+  }
+}
+
+// tìm bản vẽ dưới con trỏ
+function distSeg(px, py, ax, ay, bx, by){
+  const dx = bx - ax, dy = by - ay, L = dx*dx + dy*dy;
+  let u = L ? ((px-ax)*dx + (py-ay)*dy)/L : 0; u = Math.max(0, Math.min(1, u));
+  return Math.hypot(px - (ax + u*dx), py - (ay + u*dy));
+}
+function nearPath(P, x, y, tol){
+  for(let i=1;i<P.length;i++){
+    const a = P[i-1], b = P[i];
+    if(a.x == null || b.x == null || a.y == null || b.y == null) continue;
+    if(distSeg(x, y, a.x, a.y, b.x, b.y) <= tol) return true;
+  }
+  return false;
+}
+function hitTest(x, y, tol){
+  if(S.hideDraw) return null;
+  const order = selected ? [selected, ...drawings.filter(d => d !== selected).reverse()] : [...drawings].reverse();
+  for(const d of order){
+    const H = handlesOf(d);
+    for(let i=0;i<H.length;i++) if(H[i].x != null && H[i].y != null && Math.hypot(x - H[i].x, y - H[i].y) <= tol + 2) return {d, h:i};
+    if(H.some(h => h.y == null)) continue;
+    switch(d.type){
+      case 'trend': {
+        if(H[0].x == null || H[1].x == null) break;
+        let b = H[1];
+        if(d.ext && H[0].x !== H[1].x){ const dir = H[1].x > H[0].x ? paintW : 0; b = {x:dir, y:H[0].y + (H[1].y - H[0].y)*(dir - H[0].x)/(H[1].x - H[0].x)}; }
+        if(nearPath([H[0], b], x, y, tol)) return {d, h:'body'};
+        break;
+      }
+      case 'ew5': case 'abc': if(nearPath(H, x, y, tol)) return {d, h:'body'}; break;
+      case 'brush': if(nearPath(ptsXY(d), x, y, tol + 2)) return {d, h:'body'}; break;
+      case 'hline': if(Math.abs(y - H[0].y) <= tol) return {d, h:'body'}; break;
+      case 'ray': if(H[0].x != null && x >= H[0].x - tol && Math.abs(y - H[0].y) <= tol) return {d, h:'body'}; break;
+      case 'rect': case 'fib': case 'long': case 'short': {
+        const xs = H.map(h => h.x).filter(v => v != null), ys = H.map(h => h.y);
+        if(x >= Math.min(...xs) - tol && x <= Math.max(...xs) + tol && y >= Math.min(...ys) - tol && y <= Math.max(...ys) + tol){
+          if(d.type === 'rect'){
+            const inX = x > Math.min(...xs) + tol && x < Math.max(...xs) - tol, inY = y > Math.min(...ys) + tol && y < Math.max(...ys) - tol;
+            if(inX && inY && d !== selected) break;   // chỉ bắt viền khi chưa chọn
+          }
+          return {d, h:'body'};
+        }
+      }
+    }
+  }
+  return null;
+}
+function paneWidth(){ return el.chart.clientWidth - chart.priceScale('right').width(); }
+function paneHeight(){ return chart.panes()[0].getHeight(); }
+
+function newDrawing(type, pt){
+  const st = S.drawStyle;
+  if(isPos({type})){
+    const l = timeToLogical(pt.t), i = Math.max(1, Math.min(bars.length - 1, Math.round(l)));
+    const risk = atrAt(i)*1.5 || pt.p*0.01, s = type === 'long' ? 1 : -1;
+    return {id:uid(), type, t0:pt.t, t1:logicalToTime(l + 25), entry:pt.p, sl:pt.p - s*risk, tp:pt.p + s*S.pos.rr*risk};
+  }
+  const base = {id:uid(), type, color:st.color || '', w:st.w, dash:'solid'};
+  if(type === 'hline' || type === 'ray' || type === 'brush') return {...base, pts:[{...pt}]};
+  return {...base, pts:[{...pt}, {...pt}]};
+}
+function applyDrag(d, h, pt, start, orig){
+  if(isPos(d)){
+    if(h === 'body'){
+      const dl = timeToLogical(pt.t) - timeToLogical(start.t), dp = pt.p - start.p;
+      d.t0 = logicalToTime(timeToLogical(orig.t0) + dl); d.t1 = logicalToTime(timeToLogical(orig.t1) + dl);
+      d.entry = orig.entry + dp; d.tp = orig.tp + dp; d.sl = orig.sl + dp;
+    } else if(h === 0){ d.t0 = pt.t; d.entry = pt.p; }
+    else if(h === 1) d.tp = pt.p;
+    else if(h === 2) d.sl = pt.p;
+    else if(h === 3) d.t1 = pt.t;
+    return;
+  }
+  if(h === 'body'){
+    const dl = timeToLogical(pt.t) - timeToLogical(start.t), dp = pt.p - start.p;
+    d.pts = orig.pts.map(q => ({t:d.type === 'hline' ? q.t : logicalToTime(timeToLogical(q.t) + dl), p:q.p + dp}));
+  } else {
+    d.pts[h] = d.type === 'hline' ? {t:d.pts[h].t, p:pt.p} : {...pt};
+  }
+}
+
+function localXY(e){ const r = el.chart.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; }
+function inPane(x, y){ return chart && x >= 0 && y >= 0 && x <= paneWidth() && y <= paneHeight(); }
+function lockChart(on){ if(chart) chart.applyOptions({handleScroll:!on, handleScale:!on}); }
+let swallow = false;   // chặn chart kéo/zoom khi đang vẽ hoặc đang kéo bản vẽ
+for(const ev of ['mousedown','touchstart']) el.chart.addEventListener(ev, e => { if(swallow) e.stopPropagation(); }, true);
+
+el.chart.addEventListener('pointerdown', e => {
+  if(!bars.length || e.button > 0) return;
+  const {x, y} = localXY(e);
+  if(!inPane(x, y)) return;
+  if(replay.picking){ e.stopPropagation(); replayPickAt(x); return; }
+  const tol = e.pointerType === 'touch' ? 12 : 6;
+  if(tool !== 'cursor'){
+    swallow = true; e.stopPropagation(); lockChart(true);
+    const pt = pointAt(x, y, tool === 'brush'); if(!pt) return;
+    if(tool === 'brush'){
+      draft = newDrawing('brush', pt); drag = {creating:true, lx:x, ly:y};
+      el.chart.setPointerCapture(e.pointerId); drawLayer.update(); return;
+    }
+    if(NEED[tool]){
+      if(!draft) draft = newDrawing(tool, pt);
+      else {
+        draft.pts[draft.pts.length - 1] = pt;
+        if(draft.pts.length >= NEED[tool]){ finishDraft(null); return; }
+        draft.pts.push({...pt});
+      }
+      drawLayer.update(); return;
+    }
+    if(draft){ finishDraft(pt); return; }
+    const d = newDrawing(tool, pt);
+    if(['hline','ray','long','short'].includes(tool)){ drawings.push(d); selected = d; setTool('cursor'); commit(); return; }
+    draft = d; drag = {creating:true, x0:x, y0:y, moved:false};
+    el.chart.setPointerCapture(e.pointerId);
+    drawLayer.update(); return;
+  }
+  const hit = hitTest(x, y, tol);
+  if(!hit){ if(selected){ selected = null; updateToolbar(); renderProps(); drawLayer.update(); } swallow = false; return; }
+  swallow = true; e.stopPropagation(); lockChart(true);
+  if(selected !== hit.d){ selected = hit.d; updateToolbar(); renderProps(); }
+  const start = pointAt(x, y) || {t:0, p:0};
+  drag = {d:hit.d, h:hit.h, start, orig:structuredClone(hit.d)};
+  el.chart.setPointerCapture(e.pointerId);
+  drawLayer.update();
+}, true);
+el.chart.addEventListener('pointermove', e => {
+  if(!chart || !bars.length) return;
+  const {x, y} = localXY(e);
+  if(replay.picking){ replay.hoverX = inPane(x, y) ? x : null; drawLayer.update(); return; }
+  if(draft){
+    if(draft.type === 'brush'){
+      if(drag && Math.hypot(x - drag.lx, y - drag.ly) > 3){
+        const pt = pointAt(x, y, true); if(pt){ draft.pts.push(pt); drag.lx = x; drag.ly = y; drawLayer.update(); }
+      }
+      return;
+    }
+    if(drag && drag.creating && Math.hypot(x - drag.x0, y - drag.y0) > 6) drag.moved = true;
+    const pt = pointAt(x, y); if(pt){ draft.pts[draft.pts.length - 1] = pt; drawLayer.update(); }
+    return;
+  }
+  if(drag && drag.d){
+    const pt = pointAt(x, y); if(!pt) return;
+    applyDrag(drag.d, drag.h, pt, drag.start, drag.orig); drawLayer.update();
+  }
+});
+el.chart.addEventListener('pointerup', e => {
+  if(draft && draft.type === 'brush'){
+    if(draft.pts.length > 1){ drawings.push(draft); selected = draft; }
+    draft = null; drag = null; setTool('cursor'); commit(); return;
+  }
+  if(draft && NEED[draft.type]) return;             // sóng: chờ bấm điểm tiếp theo
+  if(draft && drag && drag.creating){
+    if(drag.moved){ const {x, y} = localXY(e); finishDraft(pointAt(x, y)); }
+    else drag = null;            // bấm một lần: chờ bấm điểm thứ hai
+    return;
+  }
+  if(drag && drag.d){ drag = null; commit(); }
+  if(!draft){ swallow = false; lockChart(false); }
+});
+function finishDraft(pt){
+  if(pt) draft.pts[draft.pts.length - 1] = pt;
+  drawings.push(draft); selected = draft; draft = null; drag = null;
+  setTool('cursor'); commit();
+}
+function commit(){ saveDrawings(); updateToolbar(); renderProps(); drawLayer.update(); swallow = false; lockChart(false); }
+function deleteSelected(){ if(!selected) return; drawings = drawings.filter(d => d !== selected); selected = null; commit(); }
+document.addEventListener('keydown', e => {
+  if(e.target.closest && e.target.closest('input,select,textarea,dialog,.props')) return;
+  if(replay.on || replay.picking){
+    if(e.key === 'ArrowRight'){ e.preventDefault(); stopReplayPlay(); replayStep(1); return; }
+    if(e.key === 'ArrowLeft'){ e.preventDefault(); stopReplayPlay(); replayStep(-1); return; }
+    if(e.key === ' '){ e.preventDefault(); toggleReplayPlay(); return; }
+    if(e.key === 'Escape' && replay.picking){ exitReplay(); return; }
+  }
+  if(e.key === 'Escape'){ draft = null; drag = null; selected = null; setTool('cursor'); commit(); }
+  if((e.key === 'Delete' || e.key === 'Backspace') && selected){ e.preventDefault(); deleteSelected(); }
+});
+
+const HINTS = {
+  trend:'Bấm điểm đầu rồi điểm cuối, hoặc kéo', rect:'Bấm hai góc đối diện, hoặc kéo', fib:'Bấm từ đáy lên đỉnh (hoặc ngược lại), hoặc kéo',
+  hline:'Bấm vào mức giá', ray:'Bấm vào điểm bắt đầu', brush:'Giữ chuột (hoặc ngón tay) và vẽ',
+  ew5:'Bấm lần lượt 6 điểm: điểm bắt đầu, rồi đỉnh/đáy sóng 1, 2, 3, 4, 5 (Esc để hủy)',
+  abc:'Bấm lần lượt 4 điểm: điểm bắt đầu, rồi A, B, C (Esc để hủy)',
+  long:'Bấm vào giá vào lệnh, sau đó kéo chốt lời và cắt lỗ', short:'Bấm vào giá vào lệnh, sau đó kéo chốt lời và cắt lỗ'
+};
+function setTool(k){
+  tool = k; draft = null; drag = null;
+  if(k !== 'cursor'){ selected = null; if(S.hideDraw){ S.hideDraw = false; save(); } }
+  el.chart.classList.toggle('drawing', k !== 'cursor');
+  el.hint.hidden = !HINTS[k]; el.hint.textContent = HINTS[k] || '';
+  updateToolbar(); renderProps(); drawLayer.update();
+}
+function svg(inner){ return `<svg viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`; }
+let toolBtns = {}, magnetBtn, hideBtn, delBtn, clearBtn;
+function iconBtn(icon, title, onclick){
+  const b = document.createElement('button'); b.innerHTML = svg(icon); b.title = title; b.setAttribute('aria-label', title); b.onclick = onclick; return b;
+}
+function renderToolbar(){
+  const nodes = [];
+  for(const t of TOOLS){
+    const b = iconBtn(t.icon, t.label, () => setTool(tool === t.k && t.k !== 'cursor' ? 'cursor' : t.k));
+    toolBtns[t.k] = b; nodes.push(b);
+  }
+  nodes.push(document.createElement('hr'));
+  magnetBtn = iconBtn('<path d="M6 4v8a6 6 0 0 0 12 0V4"/><path d="M6 8h4M14 8h4"/>', 'Nam châm: hút vào giá mở/cao/thấp/đóng của nến',
+    () => { S.magnet = !S.magnet; save(); updateToolbar(); });
+  hideBtn = iconBtn('', 'Ẩn/hiện tất cả bản vẽ', () => { S.hideDraw = !S.hideDraw; if(S.hideDraw) selected = null; save(); updateToolbar(); renderProps(); drawLayer.update(); });
+  delBtn = iconBtn('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', 'Xóa bản vẽ đang chọn (phím Delete)', deleteSelected);
+  clearBtn = iconBtn('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/>', 'Xóa tất cả bản vẽ của mã này', () => {
+    if(!drawings.length) return;
+    if(confirm(`Xóa tất cả ${drawings.length} bản vẽ của ${displaySym()}?`)){ drawings = []; selected = null; commit(); }
+  });
+  nodes.push(magnetBtn, hideBtn, delBtn, clearBtn);
+  el.tools.replaceChildren(...nodes);
+  updateToolbar();
+}
+const EYE = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+const EYE_OFF = '<path d="M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.1-1.6"/><path d="M4 20L20 4"/>';
+function updateToolbar(){
+  if(!magnetBtn) return;
+  for(const [k, b] of Object.entries(toolBtns)) b.setAttribute('aria-pressed', String(tool === k));
+  magnetBtn.setAttribute('aria-pressed', String(!!S.magnet));
+  hideBtn.innerHTML = svg(S.hideDraw ? EYE_OFF : EYE);
+  hideBtn.setAttribute('aria-pressed', String(!!S.hideDraw));
+  hideBtn.title = S.hideDraw ? `Hiện lại ${drawings.length} bản vẽ` : 'Ẩn tất cả bản vẽ';
+  delBtn.disabled = !selected; clearBtn.disabled = !drawings.length;
+}
+
+/* ---- bảng thuộc tính của bản vẽ đang chọn ---- */
+function renderProps(){
+  const d = selected;
+  if(!d || tool !== 'cursor' || S.hideDraw){ el.props.hidden = true; el.props.replaceChildren(); return; }
+  el.props.hidden = false;
+  const changed = () => { saveDrawings(); drawLayer.update(); };
+  const rows = [];
+  if(!isPos(d)){
+    const st = styleOf(d);
+    const color = h('input', {type:'color', value:/^#[0-9a-f]{6}$/i.test(st.color) ? st.color : '#2c6ad8', 'aria-label':'Màu',
+      oninput:e => { d.color = e.target.value; S.drawStyle.color = e.target.value; save(); changed(); }});   // bản vẽ mới dùng lại màu này
+    const width = h('select', {'aria-label':'Độ dày', onchange:e => { d.w = +e.target.value; S.drawStyle.w = d.w; save(); changed(); }},
+      ...[[1,'Mảnh'],[1.5,'Vừa'],[2.5,'Đậm'],[4,'Rất đậm']].map(([v, t]) => h('option', {value:v}, t)));
+    width.value = String(d.w || 1.5);
+    const dash = h('select', {'aria-label':'Kiểu nét', onchange:e => { d.dash = e.target.value; changed(); }},
+      ...[['solid','Nét liền'],['dash','Nét đứt'],['dot','Chấm']].map(([v, t]) => h('option', {value:v}, t)));
+    dash.value = d.dash || 'solid';
+    rows.push(h('div', {class:'f-row'}, h('label', {}, 'Màu', color), width, dash,
+      d.type === 'trend' ? h('label', {}, h('input', {type:'checkbox', checked:!!d.ext, onchange:e => { d.ext = e.target.checked; changed(); }}), 'Kéo dài') : null));
+  } else {
+    const info = h('div', {class:'pinfo'});
+    const refresh = () => {
+      const p = posInfo(d), rr = Math.abs(d.tp - d.entry)/(Math.abs(d.entry - d.sl) || 1e-12);
+      info.textContent = p
+        ? `Khối lượng ${fmtQty(p.qty)} (giá trị ${fmtMoney(p.value)}) · Lỗ tối đa ${fmtMoney(p.loss)} · Lời dự kiến ${fmtMoney(p.gain)} · R:R ${rr.toFixed(2)}`
+        : `R:R ${rr.toFixed(2)} · Điền vốn và % rủi ro để tính khối lượng`;
+      if(p && p.value > p.acct && (S.market === 'crypto' || S.market === 'fx')) info.textContent += ` · Cần đòn bẩy khoảng x${Math.ceil(p.value/p.acct)}`;
+    };
+    const num = (key, lab, obj = d, after) => h('label', {}, lab, h('input', {type:'number', step:'any', class:'wide', value:obj[key] ?? '',
+      oninput:e => { const v = parseFloat(e.target.value); if(isFinite(v)){ obj[key] = v; if(after) after(v); refresh(); changed(); } }}));
+    rows.push(h('div', {class:'f-row'}, num('entry', 'Vào lệnh'), num('tp', 'Chốt lời'), num('sl', 'Cắt lỗ')));
+    if(d.acct == null) d.acct = posDefaults().acct;
+    if(d.risk == null) d.risk = posDefaults().risk;
+    rows.push(h('div', {class:'f-row'},
+      num('acct', isVN() ? 'Vốn (đồng)' : S.market === 'crypto' ? 'Vốn (USDT)' : 'Vốn (USD)', d, v => { posDefaults().acct = v; save(); }),
+      num('risk', 'Rủi ro %', d, v => { posDefaults().risk = v; save(); }),
+      h('button', {type:'button', class:'linkbtn', onclick:() => { const s = d.type === 'long' ? 1 : -1; d.tp = d.entry + s*Math.abs(d.entry - d.sl)*S.pos.rr; changed(); renderProps(); }}, `Đặt chốt lời = ${S.pos.rr}R`)));
+    rows.push(info);
+    if(isVN() && priceUnit() === 1000) rows.push(h('div', {class:'pinfo'}, 'Giá cổ phiếu tính theo nghìn đồng, khối lượng làm tròn lô 100.'));
+    refresh();
+  }
+  rows.push(h('div', {class:'f-row'}, h('button', {type:'button', class:'linkbtn danger', onclick:deleteSelected}, 'Xóa bản vẽ')));
+  const close = h('button', {type:'button', class:'x close', title:'Đóng', 'aria-label':'Đóng', onclick:() => { selected = null; updateToolbar(); renderProps(); drawLayer.update(); }}, '×');
+  el.props.replaceChildren(close, ...rows);
+}
+
+/* ================= Chỉ báo ngoài (plugin) =================
+   Mỗi chỉ báo là một đoạn JavaScript gọi indicator({...}). Mã Pine Script của TradingView
+   không chạy trực tiếp được; cần chuyển sang dạng này trước.
+
+   indicator({
+     name: 'Tên',            pane: 'price' (vẽ trên giá) hoặc 'new' (cửa sổ riêng),
+     inputs: { 'Độ dài': 14, 'Hiện nhãn': true, 'Màu': '#26b3a0', 'Kiểu': {value:'A', options:['A','B']} },
+     calc(ctx) { ... return { lines, histograms, hlines, markers, labels, segments, boxes, fills }; }
+   });
+   ctx: open high low close volume time hl2 hlc3 ohlc4 (mảng theo nến, cũ → mới), n, input, ta, symbol, tf
+   ta : sma ema wma rma hma vwma rsi atr tr stdev highest lowest sum change crossover crossunder
+        pivothigh pivotlow linreg barssince                                                      */
+const PLUGIN_EXAMPLES = ['ex-baseline', 'ex-supertrend', 'ex-structure', 'ex-wavetrend'];
+const pluginDefs = new Map();      // id -> {def} | {err}
+function compilePlugin(code){
+  let def = null;
+  const fn = new Function('indicator', '"use strict";\n' + code);
+  fn(d => { def = d; });
+  if(!def || typeof def.calc !== 'function') throw new Error('Đoạn code phải gọi indicator({ name, calc }).');
+  if(!def.name) def.name = 'Chỉ báo';
+  def.pane = def.pane === 'new' ? 'new' : 'price';
+  def.inputs = def.inputs || {};
+  return def;
+}
+function pluginDef(p){
+  let c = pluginDefs.get(p.id);
+  if(!c || c.code !== p.code){
+    try{ c = {code:p.code, def:compilePlugin(p.code)}; }
+    catch(e){ c = {code:p.code, err:e.message}; }
+    pluginDefs.set(p.id, c);
+  }
+  return c;
+}
+const inputDefault = v => (v && typeof v === 'object' && 'value' in v) ? v.value : v;
+function pluginInputs(p, def){
+  const out = {};
+  for(const [k, v] of Object.entries(def.inputs)) out[k] = (p.inputs && k in p.inputs) ? p.inputs[k] : inputDefault(v);
+  return out;
+}
+function makeTA(ctx){
+  const {high, low, close, volume} = ctx, n = close.length;
+  const arr = () => new Array(n).fill(null);
+  const val = (s, i) => typeof s === 'number' ? s : s[i];
+  const tr = () => close.map((c, i) => i === 0 ? high[i] - low[i] : Math.max(high[i] - low[i], Math.abs(high[i] - close[i-1]), Math.abs(low[i] - close[i-1])));
+  const roll = (s, len, f) => {
+    const out = arr();
+    for(let i = len - 1; i < n; i++){
+      let acc = null, ok = true;
+      for(let j = i - len + 1; j <= i; j++){ if(s[j] == null){ ok = false; break; } acc = acc == null ? s[j] : f(acc, s[j]); }
+      if(ok) out[i] = acc;
+    }
+    return out;
+  };
+  const pivot = (s, l, r, hi) => {
+    const out = arr();
+    for(let i = l + r; i < n; i++){
+      const c = i - r, v = s[c]; if(v == null) continue;
+      let ok = true;
+      for(let j = c - l; j <= c + r && ok; j++){
+        if(j === c || s[j] == null) continue;
+        if(hi ? (j < c ? s[j] >= v : s[j] > v) : (j < c ? s[j] <= v : s[j] < v)) ok = false;
+      }
+      if(ok) out[i] = v;
+    }
+    return out;
+  };
+  return {
+    sma:(s, l) => sma(s, Math.round(l)), ema:(s, l) => ema(s, Math.round(l)), wma:(s, l) => wma(s, Math.round(l)), rma:(s, l) => rma(s, Math.round(l)),
+    hma:(s, l) => { const a = wma(s, Math.max(1, Math.round(l/2))), b = wma(s, Math.round(l)); return wma(a.map((v, i) => v == null || b[i] == null ? null : 2*v - b[i]), Math.max(1, Math.floor(Math.sqrt(l)))); },
+    vwma:(s, l) => { const pv = sma(s.map((v, i) => v == null ? null : v*volume[i]), l), vv = sma(volume, l); return pv.map((v, i) => v == null || !vv[i] ? null : v/vv[i]); },
+    rsi:(s, l) => rsi(s, Math.round(l)),
+    tr, atr:l => rma(tr(), Math.round(l)),
+    stdev:(s, l) => stdev(s, sma(s, Math.round(l)), Math.round(l)),
+    highest:(s, l) => roll(s, Math.round(l), Math.max), lowest:(s, l) => roll(s, Math.round(l), Math.min),
+    sum:(s, l) => roll(s, Math.round(l), (a, b) => a + b),
+    change:(s, l = 1) => s.map((v, i) => i < l || v == null || s[i-l] == null ? null : v - s[i-l]),
+    crossover:(a, b) => close.map((_, i) => i > 0 && val(a, i) != null && val(b, i) != null && val(a, i-1) != null && val(b, i-1) != null && val(a, i) > val(b, i) && val(a, i-1) <= val(b, i-1)),
+    crossunder:(a, b) => close.map((_, i) => i > 0 && val(a, i) != null && val(b, i) != null && val(a, i-1) != null && val(b, i-1) != null && val(a, i) < val(b, i) && val(a, i-1) >= val(b, i-1)),
+    pivothigh:(s, l, r) => pivot(s, l, r, true), pivotlow:(s, l, r) => pivot(s, l, r, false),
+    linreg:(s, l, off = 0) => {
+      const out = arr();
+      for(let i = l - 1; i < n; i++){
+        let sx = 0, sy = 0, sxy = 0, sxx = 0, ok = true;
+        for(let k = 0; k < l; k++){ const y = s[i - l + 1 + k]; if(y == null){ ok = false; break; } sx += k; sy += y; sxy += k*y; sxx += k*k; }
+        if(!ok) continue;
+        const m = (l*sxy - sx*sy)/(l*sxx - sx*sx || 1), b = (sy - m*sx)/l;
+        out[i] = b + m*(l - 1 - off);
+      }
+      return out;
+    },
+    barssince:cond => { const out = arr(); let last = null; cond.forEach((c, i) => { if(c) last = i; out[i] = last == null ? null : i - last; }); return out; }
+  };
+}
+function runPlugins(){
+  const list = [];
+  if(!bars.length) return list;
+  const o = bars.map(b => b.o), hi = bars.map(b => b.h), lo = bars.map(b => b.l), c = bars.map(b => b.c), v = bars.map(b => b.v);
+  const base = {open:o, high:hi, low:lo, close:c, volume:v, time:bars.map(b => b.t),
+    hl2:hi.map((x, i) => (x + lo[i])/2), hlc3:hi.map((x, i) => (x + lo[i] + c[i])/3), ohlc4:o.map((x, i) => (x + hi[i] + lo[i] + c[i])/4),
+    n:bars.length, symbol:sym(), tf:S.tf};
+  base.confirmed = bars.map((_, i) => isClosed(i));
+  base.period = tf => bars.map(b => periodKey(b.t, tf));
+  base.ta = makeTA(base);
+  for(const p of S.plugins){
+    if(!p.on) continue;
+    const cd = pluginDef(p);
+    if(cd.err){ list.push({p, name:p.name || 'Chỉ báo', pane:'price', err:cd.err}); continue; }
+    const def = cd.def;
+    try{
+      const out = def.calc({...base, input:pluginInputs(p, def)}) || {};
+      const no = normPlugin(out);
+      for(const [nm, c] of Object.entries(p.colors || {})){          // màu người dùng chọn cho từng đường
+        for(const sr of [...no.lines, ...no.histograms]) if(sr.name === nm && c){ sr.color = c; sr.legendColor = c; delete sr.colors; }
+      }
+      list.push({p, name:def.name, pane:def.pane, out:no});
+    }catch(e){ list.push({p, name:def.name, pane:def.pane, err:e.message}); }
+  }
+  return list;
+}
+function normPlugin(o){
+  const A = x => Array.isArray(x) ? x : [];
+  return {lines:A(o.lines), histograms:A(o.histograms), hlines:A(o.hlines), markers:A(o.markers),
+    labels:A(o.labels), segments:A(o.segments), boxes:A(o.boxes), fills:A(o.fills), barColors:Array.isArray(o.barColors) ? o.barColors : null};
+}
+// mã kỳ cho từng nến (giống timeframe.change trong Pine): D, W, M, 3M, 12M
+function periodKey(t, tf){
+  const lt = t + mktOff(t), day = Math.floor(lt/86400);
+  if(tf === 'D') return day;
+  if(tf === 'W') return Math.floor((day - 4)/7);
+  const d = new Date(lt*1000), m = d.getUTCFullYear()*12 + d.getUTCMonth();
+  if(tf === '3M') return Math.floor(m/3);
+  if(tf === '12M') return d.getUTCFullYear();
+  return m;
+}
+function pluginBarColors(){
+  let out = null;
+  for(const x of pricePlugins()){
+    const bc = x.out.barColors; if(!bc) continue;
+    out = out || new Array(bars.length).fill(null);
+    for(let i=0;i<bars.length;i++) if(bc[i]) out[i] = bc[i];
+  }
+  return out;
+}
+function candlePoint(b, i, bc){
+  const d = {time:tz(b.t), open:b.o, high:b.h, low:b.l, close:b.c};
+  const c = bc && bc[i]; if(c){ d.color = c; d.borderColor = c; d.wickColor = c; }
+  return d;
+}
+const pluginOut = (id) => (calc.plugins || []).find(x => x.p.id === id);
+const LSTYLE = {solid:0, dot:1, dotted:1, dash:2, dashed:2};
+
+/* vẽ hộp, đoạn thẳng, nhãn, vùng tô của plugin lên cửa sổ giá */
+class PluginLayer{
+  constructor(){
+    this._req = null;
+    const mk = (z, fn) => ({zOrder:() => z, renderer:() => ({draw:t => t.useMediaCoordinateSpace(sc => { try{ fn(sc.context, sc.mediaSize); }catch(e){} })})});
+    this._views = [mk('bottom', paintPluginBack), mk('top', paintPluginFront)];
+  }
+  attached(p){ this._req = p.requestUpdate; }
+  detached(){ this._req = null; }
+  updateAllViews(){}
+  paneViews(){ return this._views; }
+  update(){ if(this._req) this._req(); }
+}
+const pluginLayer = new PluginLayer();
+const xAt = i => chart.timeScale().logicalToCoordinate(i);
+const fillOf = (c, a) => !c ? rgba(cssVar('--draw'), a) : (/^#[0-9a-f]{6}$/i.test(c) ? rgba(c, a) : c);
+function pricePlugins(){ return (calc.plugins || []).filter(x => x.out && x.pane === 'price'); }
+function paintPluginBack(ctx, size){
+  if(!chart || !bars.length) return;
+  const r = chart.timeScale().getVisibleLogicalRange(); if(!r) return;
+  const from = Math.max(1, Math.floor(r.from) - 1), to = Math.min(bars.length - 1, Math.ceil(r.to) + 1);
+  for(const x of pricePlugins()){
+    for(const f of x.out.fills){
+      const a = f.a, b = f.b; if(!a || !b) continue;
+      for(let i = from; i <= to; i++){
+        if(a[i] == null || b[i] == null || a[i-1] == null || b[i-1] == null) continue;
+        const x0 = xAt(i-1), x1 = xAt(i);
+        ctx.fillStyle = fillOf((f.colors && f.colors[i]) || f.color, 0.15);
+        ctx.beginPath(); ctx.moveTo(x0, yOf(a[i-1])); ctx.lineTo(x1, yOf(a[i])); ctx.lineTo(x1, yOf(b[i])); ctx.lineTo(x0, yOf(b[i-1])); ctx.closePath(); ctx.fill();
+      }
+    }
+    for(const bx of x.out.boxes){
+      const x1 = xAt(bx.i1), x2 = bx.extend || bx.i2 == null ? size.width : xAt(bx.i2);
+      const y1 = yOf(bx.top), y2 = yOf(bx.bottom);
+      if(x1 == null || x2 == null || y1 == null || y2 == null) continue;
+      ctx.fillStyle = fillOf(bx.color, 0.16); ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+      if(bx.border){ ctx.strokeStyle = bx.border; ctx.lineWidth = 1; ctx.setLineDash([]); ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); }
+      if(bx.text){ ctx.font = '11px "Be Vietnam Pro", system-ui, sans-serif'; ctx.fillStyle = bx.textColor || cssVar('--muted'); ctx.textBaseline = 'top'; ctx.fillText(bx.text, Math.min(x1, x2) + 4, Math.min(y1, y2) + 2); }
+    }
+  }
+}
+function paintPluginFront(ctx, size){
+  if(!chart || !bars.length) return;
+  for(const x of pricePlugins()){
+    for(const s of x.out.segments){
+      let x1 = xAt(s.i1), x2 = xAt(s.i2), y1 = yOf(s.p1), y2 = yOf(s.p2 ?? s.p1);
+      if(x1 == null || x2 == null || y1 == null || y2 == null) continue;
+      if(s.extend && x2 !== x1){ const nx = size.width; y2 = y1 + (y2 - y1)*(nx - x1)/(x2 - x1); x2 = nx; }
+      ctx.strokeStyle = s.color || cssVar('--draw'); ctx.lineWidth = s.width || 1; ctx.setLineDash(DASH[s.style] || []);
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
+      if(s.text){ ctx.font = '11px "Be Vietnam Pro", system-ui, sans-serif'; ctx.fillStyle = s.color || cssVar('--draw'); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(s.text, (x1 + x2)/2, Math.min(y1, y2) - 2); ctx.textAlign = 'left'; }
+    }
+    for(const l of x.out.labels){
+      const lx = xAt(l.i), ly = yOf(l.price); if(lx == null || ly == null || lx < -50 || lx > size.width + 50) continue;
+      const dy = l.place === 'above' ? -12 : l.place === 'below' ? 12 : 0;
+      if(l.style === 'text'){
+        ctx.font = '11px "Be Vietnam Pro", system-ui, sans-serif'; ctx.fillStyle = l.color || cssVar('--text');
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(l.text, lx, ly + dy); ctx.textAlign = 'left';
+      } else label(ctx, l.text, lx, ly + dy, l.color || cssVar('--draw'), l.textColor || '#fff', 'center');
+    }
+  }
+}
+function pluginMarkers(){
+  const out = [], POS = {above:'aboveBar', below:'belowBar', at:'inBar'};
+  for(const x of pricePlugins()) for(const m of x.out.markers){
+    if(!(m.i >= 0 && m.i < bars.length)) continue;
+    out.push({time:tz(bars[m.i].t), position:POS[m.position] || 'aboveBar', shape:({triangleup:'arrowUp', triangledown:'arrowDown'})[m.shape] || m.shape || 'circle', color:m.color || cssVar('--draw'), text:m.text || '', size:m.size || 1});
+  }
+  return out;
+}
+
+/* ---- bảng quản lý chỉ báo ngoài ---- */
+function inputField(p, def, key, spec){
+  const cur = pluginInputs(p, def)[key];
+  const set = v => { p.inputs = {...(p.inputs || {}), [key]:v}; pluginChanged(); };
+  if(spec && typeof spec === 'object' && Array.isArray(spec.options)){
+    const s = h('select', {onchange:e => set(e.target.value)}, ...spec.options.map(o => h('option', {value:o}, String(o)))); s.value = cur;
+    return h('label', {}, key, s);
+  }
+  if(typeof cur === 'boolean') return h('label', {}, h('input', {type:'checkbox', checked:cur, onchange:e => set(e.target.checked)}), key);
+  if(typeof cur === 'number') return h('label', {}, key, h('input', {type:'number', step:'any', value:cur, oninput:e => { const v = parseFloat(e.target.value); if(isFinite(v)) set(v); }}));
+  if(typeof cur === 'string' && /^#[0-9a-f]{6}$/i.test(cur)) return h('label', {}, key, h('input', {type:'color', value:cur, oninput:e => set(e.target.value)}));
+  return h('label', {}, key, h('input', {type:'text', value:cur ?? '', oninput:e => set(e.target.value)}));
+}
+function pluginColorTargets(p, def){
+  // chỉ báo không có ô chọn màu riêng thì cho đổi màu từng đường có tên
+  if(Object.values(def.inputs).some(v => typeof inputDefault(v) === 'string' && /^#[0-9a-f]{6}$/i.test(inputDefault(v)))) return [];
+  const o = pluginOut(p.id); if(!o || !o.out) return [];
+  return [...o.out.lines, ...o.out.histograms].filter(s => s.name).map(s => s.name);
+}
+function renderPluginList(){
+  const rows = S.plugins.map(p => {
+    const cd = pluginDef(p), def = cd.def;
+    const name = def ? def.name : (p.name || 'Chỉ báo');
+    const ran = (calc.plugins || []).find(x => x.p.id === p.id);
+    const err = cd.err || (ran && ran.err);
+    const targets = def ? pluginColorTargets(p, def) : [];
+    p.colors = p.colors || {};
+    const colors = targets.map(nm => [p.colors, nm, null, nm]);
+    const body = () => [
+      def ? h('div', {class:'f-row'}, ...Object.entries(def.inputs).map(([k, v]) => inputField(p, def, k, v))) : null,
+      def && (Object.keys(p.inputs || {}).length || Object.keys(p.colors).length) ? h('button', {type:'button', class:'linkbtn', onclick:() => { p.inputs = {}; p.colors = {}; cfgChanged(); renderIndForm(); }}, 'Về thông số mặc định') : null
+    ];
+    // ô màu cho đường có tên: lấy màu hiện tại của đường đó
+    for(const c of colors){ const o = pluginOut(p.id); const s = o && o.out && [...o.out.lines, ...o.out.histograms].find(x => x.name === c[1]); if(s && !p.colors[c[1]] && hex6(s.color)) c[2] = null, c.push(s.color); }
+    const row = indRow('plug:' + p.id, name, p, def ? (def.pane === 'new' ? 'cửa sổ riêng' : 'trên giá') : '',
+      colors.map(c => [c[0], c[1], null, c[3]]), body,
+      {extra:h('button', {type:'button', class:'wbtn danger', title:`Gỡ ${name}`, onclick:() => { if(confirm(`Gỡ chỉ báo ${name}?`)){ S.plugins = S.plugins.filter(x => x !== p); pluginDefs.delete(p.id); cfgChanged(); renderIndForm(); } }}, 'Gỡ'),
+       note:err ? `Lỗi: ${err}` : ''});
+    // màu mặc định cho ô chọn màu = màu đang vẽ
+    row.querySelectorAll('.colr input').forEach((inp, k) => { const c = colors[k]; if(c && !p.colors[c[1]] && c[4]) inp.value = c[4]; });
+    row.querySelectorAll('.isw').forEach((sw, k) => { const c = colors[k]; if(c && !p.colors[c[1]] && c[4]) sw.style.background = c[4]; });
+    return row;
+  });
+  el.plugList.replaceChildren(...(rows.length ? rows : [h('p', {class:'pinfo'}, 'Chưa có chỉ báo ngoài nào. Dán code bên dưới hoặc thêm một chỉ báo mẫu.')]));
+  el.plugExamples.replaceChildren(...PLUGIN_EXAMPLES.map(id => {
+    const code = document.getElementById(id).textContent.trim();
+    let nm = id; try{ nm = compilePlugin(code).name; }catch(e){}
+    return h('button', {type:'button', class:'iconbtn', onclick:() => addPlugin(code, id)}, `+ ${nm}`);
+  }));
+}
+function addPlugin(code, ex){
+  code = (code || '').trim(); if(!code) return;
+  let def;
+  try{ def = compilePlugin(code); }
+  catch(e){ el.plugMsg.textContent = `Không thêm được: ${e.message}`; return; }
+  el.plugMsg.textContent = `Đã thêm “${def.name}”.`;
+  const p = {id:uid(), code, on:true, inputs:{}, name:def.name}; if(ex) p.ex = ex;
+  S.plugins.push(p);
+  el.plugCode.value = '';
+  save(); refreshIndicators(); renderIndForm();
+}
+el.plugAdd.onclick = () => addPlugin(el.plugCode.value);
+function openPluginDialog(){ openIndDialog('plug'); }
+
+
+/* ================= Replay lịch sử =================
+   Chọn một nến trong quá khứ: chart chỉ hiện dữ liệu tới nến đó (chỉ báo cũng chỉ tính tới đó),
+   rồi cho chạy tiếp từng nến. Lưu theo thời gian nên đổi khung/mã vẫn giữ mốc replay.        */
+const replay = {on:false, picking:false, until:null, timer:null, speed:1000, hoverX:null};
+const RP_ICONS = {
+  back:'<path d="M15 6l-6 6 6 6"/>', fwd:'<path d="M8 6l6 6-6 6M18 6v12"/>',
+  play:'<path d="M8 5l11 7-11 7z"/>', pause:'<path d="M8 5v14M16 5v14"/>'
+};
+function rpIcon(k){ return `<svg viewBox="0 0 24 24" aria-hidden="true">${RP_ICONS[k]}</svg>`; }
+function renderReplayBar(){
+  const on = replay.on || replay.picking;
+  el.replay.hidden = !on;
+  document.body.classList.toggle('replaying', on);
+  el.rpBtn.setAttribute('aria-pressed', String(on));
+  if(!on) return;
+  const last = bars[bars.length - 1];
+  el.rpDate.textContent = replay.picking ? 'Bấm vào nến muốn bắt đầu'
+    : last ? new Date(last.t*1000).toLocaleString('vi-VN', INTRADAY.has(S.tf) ? {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'} : {day:'2-digit', month:'2-digit', year:'numeric'}) : '';
+  el.rpPlay.innerHTML = rpIcon(replay.timer ? 'pause' : 'play');
+  el.rpPlay.title = replay.timer ? 'Dừng (phím cách)' : 'Chạy (phím cách)';
+  for(const b of [el.rpBack, el.rpPlay, el.rpFwd]) b.disabled = !replay.on;
+}
+function startReplayPick(){
+  if(!bars.length) return;
+  stopReplayPlay(); setTool('cursor');
+  replay.picking = true; replay.hoverX = null;
+  el.chart.classList.add('drawing');
+  renderReplayBar();
+}
+function replayPickAt(x){
+  const l = chart.timeScale().coordinateToLogical(x);
+  if(l == null) return;
+  const i = Math.max(20, Math.min(fullBars.length - 2, Math.round(l)));
+  replay.picking = false; replay.hoverX = null; el.chart.classList.remove('drawing');
+  if(i >= fullBars.length - 1 || i < 0){ renderReplayBar(); return; }
+  replay.on = true; replay.until = fullBars[i + 1].t;
+  applyReplay(true);
+}
+function applyReplay(recentre){
+  const r = chart.timeScale().getVisibleLogicalRange(), before = bars.length;
+  rebuildBars(); compute(); setAllData();
+  if(recentre) chart.timeScale().setVisibleLogicalRange({from:bars.length - 120, to:bars.length + 15});
+  else if(r && r.to >= before - 3){ const d = bars.length - before; chart.timeScale().setVisibleLogicalRange({from:r.from + d, to:r.to + d}); }
+  updateCompare(); updateQuote(); renderLegend(null); renderReplayBar(); drawLayer.update();
+}
+function replayStep(dir){
+  if(!replay.on) return;
+  if(dir > 0){
+    const j = fullBars.findIndex(b => b.t >= replay.until);
+    if(j === -1){ stopReplayPlay(); replay.until = Infinity; renderReplayBar(); return; }
+    replay.until = j + 1 < fullBars.length ? fullBars[j + 1].t : Infinity;
+    if(replay.until === Infinity) stopReplayPlay();
+  } else {
+    if(bars.length <= 20) return;
+    replay.until = bars[bars.length - 1].t;
+  }
+  applyReplay(false);
+}
+function stopReplayPlay(){ clearInterval(replay.timer); replay.timer = null; if(el.rpPlay) renderReplayBar(); }
+function toggleReplayPlay(){
+  if(!replay.on) return;
+  if(replay.timer){ stopReplayPlay(); return; }
+  if(replay.until === Infinity) return;
+  replay.timer = setInterval(() => replayStep(1), replay.speed);
+  renderReplayBar();
+}
+function exitReplay(){
+  stopReplayPlay();
+  replay.on = false; replay.picking = false; replay.until = null; replay.hoverX = null;
+  el.chart.classList.remove('drawing');
+  if(bars.length || baseBars.length){
+    rebuildBars(); compute(); setAllData();
+    chart.timeScale().setVisibleLogicalRange({from:bars.length - 160, to:bars.length + 8});
+    updateCompare(); updateQuote(); renderLegend(null);
+  }
+  renderReplayBar();
+}
+el.rpBtn.onclick = () => (replay.on || replay.picking) ? exitReplay() : startReplayPick();
+el.rpPick.onclick = startReplayPick;
+el.rpBack.innerHTML = rpIcon('back'); el.rpFwd.innerHTML = rpIcon('fwd');
+el.rpBack.onclick = () => { stopReplayPlay(); replayStep(-1); };
+el.rpFwd.onclick = () => { stopReplayPlay(); replayStep(1); };
+el.rpPlay.onclick = toggleReplayPlay;
+el.rpExit.onclick = exitReplay;
+el.rpSpeed.onchange = () => { replay.speed = +el.rpSpeed.value; if(replay.timer){ stopReplayPlay(); toggleReplayPlay(); } };
+function paintReplayPick(ctx, size){
+  if(!replay.picking || replay.hoverX == null) return;
+  const x = replay.hoverX;
+  ctx.fillStyle = 'rgba(128,128,128,.12)'; ctx.fillRect(x, 0, size.width - x, size.height);
+  ctx.strokeStyle = cssVar('--accent'); ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, size.height); ctx.stroke(); ctx.setLineDash([]);
+}
+
+function renderLayoutDialog(){
+  const cur = getLayout();
+  el.layGrid.replaceChildren(...Object.entries(LAYOUTS).map(([k, L]) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.setAttribute('aria-pressed', String(k === cur));
+    b.innerHTML = `<svg viewBox="0 0 44 30" aria-hidden="true">${L.icon}</svg>`;
+    b.append(L.label);
+    b.onclick = () => { el.layDlg.close(); if(k !== cur) setLayout(k); };
+    return b;
+  }));
+}
+el.layBtn.onclick = () => { renderLayoutDialog(); el.layDlg.showModal(); };
+if(IN_FRAME) el.layBtn.textContent = `Bố cục · ${SLOT}`;
+
+/* ================= Danh sách theo dõi =================
+   Dùng chung cho mọi chart (kể cả khi chia màn hình). Giá và % thay đổi so với giá đóng cửa
+   phiên/ngày trước, cập nhật mỗi 30 giây khi bảng đang mở.                                   */
+const WATCH_KEY = KEY('watch');
+const W_DEFAULT = () => ({groups:[
+  {id:'g1', name:'Crypto', open:true, items:['BTC','ETH','SOL','BNB','XRP'].map(s => ({m:'crypto', s}))},
+  {id:'g2', name:'Chứng khoán VN', open:true, items:['VNINDEX','VN30','HPG','FPT','SSI','MWG'].map(s => ({m:'vn', s}))},
+  {id:'g3', name:'Ngân hàng', open:false, items:['VCB','MBB','TCB','VPB','MSB','ACB'].map(s => ({m:'vn', s}))},
+  {id:'g4', name:'Chứng khoán Mỹ', open:true, items:['SPX','NDX','AAPL','NVDA','TSLA','MSFT'].map(s => ({m:'us', s}))},
+  {id:'g5', name:'Forex', open:true, items:['XAUUSD','DXY','EURUSD','GBPUSD','USDJPY'].map(s => ({m:'fx', s}))}
+]});
+function loadWatch(){
+  try{ const o = JSON.parse(localStorage.getItem(WATCH_KEY)); if(o && Array.isArray(o.groups)) return o; }catch(e){}
+  return W_DEFAULT();
+}
+let WL = loadWatch(), wEdit = false, wAdding = null;
+function saveWatch(){ try{ localStorage.setItem(WATCH_KEY, JSON.stringify(WL)); }catch(e){} try{ cloudSchedule(); }catch(e){} }
+addEventListener('storage', e => { if(e.key === WATCH_KEY){ WL = loadWatch(); renderWatch(); } });   // đồng bộ giữa các chart
+
+const quotes = new Map();
+const qKey = (m, s) => `${m}:${s}`;
+async function quoteOne(m, s){
+  const key = qKey(m, s);
+  const order = [...new Set([S.src[key], ...ORDER[m]].filter(Boolean))];
+  let kind = 'notfound';
+  for(const name of order){
+    const src = SOURCES[name];
+    if(!src || !srcFor(src, m) || !src.iv['1d']) continue;
+    try{
+      const d = await src.fetch(s, '1d', {recent:true, m});
+      if(!d.length) continue;
+      S.src[key] = name;
+      const L = d[d.length - 1], prev = d.length > 1 ? d[d.length - 2].c : L.o;
+      return {last:L.c, chg:L.c - prev, pct:prev ? (L.c/prev - 1)*100 : 0, prec:precisionFor(L.c, m)};
+    }catch(e){ if(e.kind !== 'notfound') kind = 'blocked'; }
+  }
+  return {err:kind};
+}
+let qBusy = false;
+async function refreshQuotes(only){
+  if(el.watch.hidden || (qBusy && !only)) return;
+  const list = [], seen = new Set();
+  for(const g of WL.groups) if(g.open) for(const it of g.items){
+    const k = qKey(it.m, it.s);
+    if(!seen.has(k) && (!only || only === k)){ seen.add(k); list.push(it); }
+  }
+  if(!only) qBusy = true;
+  let i = 0;
+  const work = async () => {
+    while(i < list.length){
+      const it = list[i++];
+      const q = await quoteOne(it.m, it.s).catch(() => ({err:'blocked'}));
+      quotes.set(qKey(it.m, it.s), q); paintQuote(it.m, it.s);
+    }
+  };
+  await Promise.all([work(), work(), work(), work()]);
+  if(!only) qBusy = false;
+  save();
+}
+setInterval(() => refreshQuotes(), 30000);
+
+function paintQuote(m, s){
+  const q = quotes.get(qKey(m, s));
+  for(const row of el.wBody.querySelectorAll(`.wrow[data-key="${CSS.escape(qKey(m, s))}"]`)){
+    const [last, chg, pct] = row.querySelectorAll('.wn');
+    if(!last) continue;
+    if(!q){ last.textContent = '…'; chg.textContent = ''; pct.textContent = ''; continue; }
+    if(q.err){
+      last.textContent = q.err === 'blocked' ? (S.proxy ? 'lỗi' : 'cần proxy') : 'không có';
+      last.title = q.err === 'blocked' ? 'Không lấy được dữ liệu. Chứng khoán Mỹ, Forex và đôi khi cổ phiếu VN cần cài proxy (Cài đặt).' : 'Không tìm thấy mã này';
+      chg.textContent = ''; pct.textContent = ''; row.classList.remove('up', 'down'); continue;
+    }
+    const d = q.prec;
+    last.textContent = q.last.toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+    chg.textContent = (q.chg >= 0 ? '+' : '−') + Math.abs(q.chg).toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+    pct.textContent = (q.pct >= 0 ? '+' : '−') + Math.abs(q.pct).toFixed(2) + '%';
+    row.classList.toggle('up', q.chg > 0); row.classList.toggle('down', q.chg < 0);
+  }
+}
+function openFromWatch(m, s){
+  S.market = m; S.sym[m] = s;
+  S.recents[m] = [s, ...S.recents[m].filter(x => x !== s)].slice(0, 10);
+  save();
+  if(matchMedia('(max-width: 760px)').matches) setWatchOpen(false);
+  loadAll();
+}
+function renderWatch(){
+  if(!el.wBody) return;
+  el.wEdit.setAttribute('aria-pressed', String(wEdit));
+  el.wEdit.textContent = wEdit ? 'Xong' : 'Sửa';
+  const nodes = [];
+  WL.groups.forEach((g, gi) => {
+    const head = h('div', {class:'wgroup'},
+      h('button', {type:'button', class:'wtoggle', 'aria-expanded':String(g.open), onclick:() => { g.open = !g.open; saveWatch(); renderWatch(); if(g.open) refreshQuotes(); }},
+        h('span', {class:'chev'}, g.open ? '⌄' : '›'), h('span', {class:'gname'}, g.name), h('span', {class:'gcount'}, String(g.items.length))),
+      wEdit ? h('button', {type:'button', class:'wbtn', title:'Đổi tên nhóm', onclick:() => { const n = prompt('Tên nhóm', g.name); if(n && n.trim()){ g.name = n.trim(); saveWatch(); renderWatch(); } }}, 'Đổi tên') : null,
+      wEdit ? h('button', {type:'button', class:'wbtn danger', title:'Xóa nhóm', onclick:() => { if(confirm(`Xóa nhóm “${g.name}” và ${g.items.length} mã trong đó?`)){ WL.groups.splice(gi, 1); saveWatch(); renderWatch(); } }}, 'Xóa') : null,
+      h('button', {type:'button', class:'wbtn', title:`Thêm mã vào ${g.name}`, 'aria-label':`Thêm mã vào ${g.name}`, onclick:() => { wAdding = wAdding === g.id ? null : g.id; if(!g.open){ g.open = true; saveWatch(); } renderWatch(); }}, '+'));
+    nodes.push(head);
+    if(wAdding === g.id) nodes.push(addForm(g));
+    if(!g.open) return;
+    const mixed = new Set(g.items.map(x => x.m)).size > 1;   // chỉ ghi thị trường khi nhóm có nhiều loại
+    g.items.forEach((it, ii) => {
+      const active = it.m === S.market && it.s === sym();
+      const row = h('div', {class:'wrow' + (active ? ' active' : ''), 'data-key':qKey(it.m, it.s), role:'button', tabindex:'0',
+        onclick:e => { if(e.target.closest('.wbtn')) return; openFromWatch(it.m, it.s); },
+        onkeydown:e => { if(e.key === 'Enter') openFromWatch(it.m, it.s); }},
+        h('span', {class:'wsym', title:displaySym(it.m, it.s)}, h('b', {}, it.s), mixed ? h('small', {}, MARKETS[it.m] ? MARKETS[it.m].tag : '') : null));
+      if(wEdit){
+        const move = (dir) => { const j = ii + dir; if(j < 0 || j >= g.items.length) return; [g.items[ii], g.items[j]] = [g.items[j], g.items[ii]]; saveWatch(); renderWatch(); };
+        row.append(h('span', {class:'wtools'},
+          h('button', {type:'button', class:'wbtn', title:'Lên', 'aria-label':'Lên', onclick:() => move(-1)}, '↑'),
+          h('button', {type:'button', class:'wbtn', title:'Xuống', 'aria-label':'Xuống', onclick:() => move(1)}, '↓'),
+          h('button', {type:'button', class:'wbtn danger', title:'Bỏ khỏi danh sách', 'aria-label':`Bỏ ${it.s}`, onclick:() => { g.items.splice(ii, 1); saveWatch(); renderWatch(); }}, '×')));
+      } else row.append(h('span', {class:'wn'}), h('span', {class:'wn wc'}), h('span', {class:'wn wc'}));
+      nodes.push(row);
+    });
+    if(!g.items.length) nodes.push(h('div', {class:'wempty'}, 'Nhóm trống. Bấm + để thêm mã.'));
+  });
+  if(!WL.groups.length) nodes.push(h('div', {class:'wempty'}, 'Chưa có nhóm nào. Bấm “+ Nhóm” để tạo.'));
+  el.wBody.replaceChildren(...nodes);
+  for(const g of WL.groups) if(g.open) for(const it of g.items) paintQuote(it.m, it.s);
+}
+function addForm(g){
+  const last = g.items[g.items.length - 1];
+  const mSel = h('select', {'aria-label':'Thị trường'}, ...MARKET_KEYS.map(k => h('option', {value:k}, MARKETS[k].label)));
+  mSel.value = last ? last.m : S.market;
+  const inp = h('input', {type:'text', placeholder:'Mã, ví dụ HPG', 'aria-label':'Mã cần thêm', autocomplete:'off', spellcheck:false});
+  const go = () => {
+    const m = mSel.value, s = cleanSymbol(inp.value, m);
+    if(!s) return;
+    if(!g.items.some(x => x.m === m && x.s === s)) g.items.push({m, s});
+    saveWatch(); inp.value = ''; renderWatch(); refreshQuotes(qKey(m, s));
+    const again = el.wBody.querySelector('.wadd input'); if(again) again.focus();
+  };
+  inp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); go(); } if(e.key === 'Escape'){ wAdding = null; renderWatch(); } });
+  setTimeout(() => inp.focus(), 0);
+  return h('div', {class:'wadd'}, mSel, inp, h('button', {type:'button', class:'wbtn strong', onclick:go}, 'Thêm'));
+}
+function setWatchOpen(on){
+  S.watchOpen = on; save();
+  el.watch.hidden = !on;
+  document.body.classList.toggle('watching', on);
+  el.wBtn.setAttribute('aria-pressed', String(on));
+  if(on){ renderWatch(); refreshQuotes(); }
+  requestAnimationFrame(() => { placeLegends(); drawLayer.update(); });
+}
+el.wBtn.onclick = () => setWatchOpen(el.watch.hidden);
+el.wClose.onclick = () => setWatchOpen(false);
+el.wEdit.onclick = () => { wEdit = !wEdit; renderWatch(); };
+el.wAddGroup.onclick = () => {
+  const n = prompt('Tên nhóm mới, ví dụ Thép, Chứng khoán, Năng lượng'); if(!n || !n.trim()) return;
+  const g = {id:'g' + Math.random().toString(36).slice(2, 8), name:n.trim(), open:true, items:[]};
+  WL.groups.push(g); wAdding = g.id; saveWatch(); renderWatch();
+};
+
+/* ================= Không gian làm việc: bảng quản lý + đồng bộ đám mây ================= */
+const fmtTime = t => t ? new Date(t).toLocaleString('vi-VN', {hour:'2-digit', minute:'2-digit', day:'2-digit', month:'2-digit'}) : 'chưa';
+function wsSnapshot(id = WS_ID){
+  const keys = {};
+  for(let i = 0; i < localStorage.length; i++){
+    const k = localStorage.key(i);
+    if(id === 'default'){ const m = k.match(/^chartcuatoi\.(v3(?:\.s\d)?|watch|layout)$/); if(m) keys[m[1]] = localStorage.getItem(k); }
+    else if(k.startsWith(`chartcuatoi.ws.${id}.`)) keys[k.slice(`chartcuatoi.ws.${id}.`.length)] = localStorage.getItem(k);
+  }
+  return keys;
+}
+function wsRestore(id, keys){ for(const [n, v] of Object.entries(keys || {})) if(/^(v3(\.s\d)?|watch|layout)$/.test(n)) localStorage.setItem(keyFor(id, n), v); }
+function wsDeleteData(id){
+  if(id === 'default') return;
+  const del = []; for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k.startsWith(`chartcuatoi.ws.${id}.`)) del.push(k); }
+  del.forEach(k => localStorage.removeItem(k));
+}
+function proxyBase(p = S.proxy){ return (p || '').replace(/\/+$/, ''); }
+async function cloudGet(key, proxy){
+  const r = await fetch(`${proxyBase(proxy)}/ws?key=${key}`);
+  if(r.status === 404) return null;
+  if(r.status === 501) throw new Error('Worker chưa gắn kho lưu (KV) tên WS. Xem hướng dẫn trong proxy-worker.js.');
+  if(!r.ok) throw new Error('Lỗi máy chủ ' + r.status);
+  return r.json();
+}
+async function cloudPut(key, data, proxy){
+  const r = await fetch(`${proxyBase(proxy)}/ws?key=${key}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data), keepalive:true});
+  if(r.status === 501) throw new Error('Worker chưa gắn kho lưu (KV) tên WS. Xem hướng dẫn trong proxy-worker.js.');
+  if(!r.ok) throw new Error('Lỗi máy chủ ' + r.status);
+}
+// tự đẩy lên mây: gom thay đổi, tối đa 1 lần mỗi 30 giây (giữ trong hạn mức miễn phí của Cloudflare)
+let cloudTimer = null, cloudLastPush = 0, cloudLastBody = '';
+function cloudSchedule(){
+  const w = wsNow(); if(!w.cloud || !w.cloud.on || !S.proxy) return;
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(cloudPush, Math.max(5000, 30000 - (Date.now() - cloudLastPush)));
+}
+async function cloudPush(force){
+  WSR = wsRegistry(); const w = wsNow(); if(!w.cloud || !w.cloud.on || !S.proxy) return false;
+  const keys = wsSnapshot(), body = JSON.stringify(keys);
+  if(!force && body === cloudLastBody) return true;
+  const t = Date.now();
+  try{
+    await cloudPut(w.cloud.key, {name:w.name, t, keys}); cloudLastPush = t; cloudLastBody = body;
+    WSR = wsRegistry(); const w2 = WSR.list.find(x => x.id === WS_ID); if(w2 && w2.cloud){ w2.cloud.t = t; w2.cloud.err = ''; saveRegistry(WSR); }
+    return true;
+  }catch(e){
+    WSR = wsRegistry(); const w2 = WSR.list.find(x => x.id === WS_ID); if(w2 && w2.cloud){ w2.cloud.err = e.message; saveRegistry(WSR); }
+    return false;
+  }
+}
+addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') cloudPush(); });
+async function cloudPullOnStart(){
+  const w = wsNow(); if(IN_FRAME || !w.cloud || !w.cloud.on || !S.proxy) return;
+  try{
+    const remote = await cloudGet(w.cloud.key);
+    if(remote && remote.t > (w.cloud.t || 0) && remote.keys){
+      wsRestore(WS_ID, remote.keys);
+      WSR = wsRegistry(); const w2 = WSR.list.find(x => x.id === WS_ID); w2.cloud.t = remote.t; saveRegistry(WSR);
+      reloadAll();
+    } else cloudLastBody = JSON.stringify(wsSnapshot());
+  }catch(e){ /* không có mạng: dùng dữ liệu trên máy */ }
+}
+
+function switchWorkspace(id){ WSR = wsRegistry(); WSR.current = id; saveRegistry(WSR); reloadAll(); }
+function renderWsDialog(){
+  WSR = wsRegistry();
+  const cur = wsNow(), F = el.wsForm;
+  const rows = WSR.list.map(w => {
+    const isCur = w.id === WS_ID;
+    return h('div', {class:'wsrow' + (isCur ? ' cur' : '')},
+      h('div', {class:'wsname'}, h('b', {}, w.name), w.pin ? h('span', {class:'tag'}, 'có mật khẩu') : null, w.cloud && w.cloud.on ? h('span', {class:'tag'}, 'đồng bộ mây') : null, isCur ? h('span', {class:'tag cur'}, 'đang dùng') : null),
+      h('div', {class:'wsact'},
+        isCur ? null : h('button', {type:'button', class:'linkbtn', onclick:() => switchWorkspace(w.id)}, 'Mở'),
+        h('button', {type:'button', class:'linkbtn', onclick:() => { const n = prompt('Tên không gian', w.name); if(n && n.trim()){ w.name = n.trim().slice(0, 40); saveRegistry(WSR); renderWsDialog(); updateWsBtn(); } }}, 'Đổi tên'),
+        h('button', {type:'button', class:'linkbtn', onclick:async () => {
+          const pw = prompt(w.pin ? 'Mật khẩu mới (để trống để bỏ mật khẩu)' : 'Đặt mật khẩu để khóa không gian này trên máy');
+          if(pw === null) return;
+          w.pin = pw ? await lockHash(pw) : undefined;
+          if(isCur){ try{ sessionStorage.setItem('chartcuatoi.unlock', WS_ID); }catch(e){} }
+          saveRegistry(WSR); renderWsDialog();
+        }}, w.pin ? 'Đổi mật khẩu' : 'Đặt mật khẩu'),
+        (isCur || w.id === 'default') ? null : h('button', {type:'button', class:'linkbtn danger', onclick:() => {
+          if(!confirm(`Xóa không gian “${w.name}” cùng toàn bộ bản vẽ, danh sách, chỉ báo của nó trên máy này?`)) return;
+          wsDeleteData(w.id); WSR.list = WSR.list.filter(x => x !== w); saveRegistry(WSR); renderWsDialog();
+        }}, 'Xóa')));
+  });
+  // tạo mới
+  const nName = h('input', {type:'text', placeholder:'Tên, ví dụ Anh Tuấn', maxLength:40, 'aria-label':'Tên không gian mới'});
+  const nPw = h('input', {type:'password', placeholder:'Mật khẩu (không bắt buộc)', autocomplete:'new-password', 'aria-label':'Mật khẩu'});
+  const nCopy = h('input', {type:'checkbox', checked:true});
+  const create = h('div', {class:'wsbox'},
+    h('div', {class:'isec'}, 'Tạo không gian mới'),
+    WSR.list.length >= WS_MAX ? h('p', {class:'pinfo'}, `Đã đủ ${WS_MAX} không gian. Xóa bớt để tạo thêm.`) :
+    h('div', {}, h('div', {class:'f-row'}, nName, nPw),
+      h('div', {class:'f-row'}, h('label', {}, nCopy, 'Dùng lại chỉ báo và proxy của không gian hiện tại'),
+        h('button', {type:'button', class:'btn', style:'margin:0', onclick:async () => {
+          const name = nName.value.trim(); if(!name){ nName.focus(); return; }
+          const id = 'w' + Math.random().toString(36).slice(2, 8);
+          const base = {proxy:S.proxy, theme:S.theme};
+          if(nCopy.checked){ base.cfg = S.cfg; base.plugins = S.plugins; }
+          localStorage.setItem(keyFor(id, 'v3'), JSON.stringify(base));
+          const w = {id, name}; if(nPw.value) w.pin = await lockHash(nPw.value);
+          WSR = wsRegistry(); WSR.list.push(w); WSR.current = id; saveRegistry(WSR);
+          if(w.pin){ try{ sessionStorage.setItem('chartcuatoi.unlock', id); }catch(e){} }
+          reloadAll();
+        }}, 'Tạo và mở'))));
+  // đồng bộ mây cho không gian hiện tại
+  const cl = cur.cloud || {};
+  const cMsg = h('p', {class:'pinfo', role:'status'}, cl.on ? `Đang bật. Lần đồng bộ gần nhất: ${fmtTime(cl.t)}${cl.err ? ` · Lỗi: ${cl.err}` : ''}` : 'Đang tắt. Bản vẽ và danh sách chỉ lưu trên máy này.');
+  const cPw = h('input', {type:'password', placeholder:'Mật khẩu đồng bộ (ít nhất 6 ký tự)', autocomplete:'new-password', 'aria-label':'Mật khẩu đồng bộ'});
+  const cloudBox = h('div', {class:'wsbox'},
+    h('div', {class:'isec'}, `Đồng bộ đám mây cho “${cur.name}”`),
+    h('p', {class:'pinfo'}, 'Lưu không gian này lên Cloudflare (qua proxy của bạn) để mở được trên máy khác bằng tên + mật khẩu. Cần proxy có gắn kho lưu KV, xem proxy-worker.js.'),
+    cMsg,
+    cl.on
+      ? h('div', {class:'f-row'},
+          h('button', {type:'button', class:'btn', style:'margin:0', onclick:async () => { cMsg.textContent = 'Đang đẩy lên…'; const ok = await cloudPush(true); renderWsDialog(); if(!ok) el.wsForm.querySelector('[role=status]').textContent += ''; }}, 'Đồng bộ ngay'),
+          h('button', {type:'button', class:'btn ghost', style:'margin:0', onclick:() => { WSR = wsRegistry(); const w = WSR.list.find(x => x.id === WS_ID); w.cloud = {...w.cloud, on:false}; saveRegistry(WSR); renderWsDialog(); updateWsBtn(); }}, 'Tắt đồng bộ'))
+      : h('div', {class:'f-row'}, cPw, h('button', {type:'button', class:'btn', style:'margin:0', onclick:async () => {
+          if(!S.proxy){ cMsg.textContent = 'Cần dán link proxy trong Cài đặt trước.'; return; }
+          if(cPw.value.length < 6){ cMsg.textContent = 'Mật khẩu cần ít nhất 6 ký tự.'; cPw.focus(); return; }
+          cMsg.textContent = 'Đang kết nối…';
+          try{
+            const key = await cloudKey(cur.name, cPw.value), remote = await cloudGet(key);
+            WSR = wsRegistry(); const w = WSR.list.find(x => x.id === WS_ID);
+            if(remote && remote.keys && confirm(`Trên mây đã có không gian “${remote.name || cur.name}” (lưu lúc ${fmtTime(remote.t)}).\nOK: tải về máy này (thay dữ liệu đang có).\nHủy: ghi dữ liệu máy này đè lên mây.`)){
+              wsRestore(WS_ID, remote.keys); w.cloud = {on:true, key, t:remote.t}; saveRegistry(WSR); reloadAll(); return;
+            }
+            w.cloud = {on:true, key, t:0}; saveRegistry(WSR);
+            const ok = await cloudPush(true);
+            renderWsDialog(); updateWsBtn();
+            if(!ok) cMsg.textContent = 'Chưa đẩy được lên mây. ' + (wsNow().cloud.err || '');
+          }catch(e){ cMsg.textContent = 'Không kết nối được: ' + e.message; }
+        }}, 'Bật đồng bộ')));
+  // mở từ mây trên máy khác
+  const oName = h('input', {type:'text', placeholder:'Tên không gian', 'aria-label':'Tên không gian trên mây'});
+  const oPw = h('input', {type:'password', placeholder:'Mật khẩu đồng bộ', autocomplete:'current-password', 'aria-label':'Mật khẩu đồng bộ'});
+  const oProxy = h('input', {type:'url', placeholder:'Link proxy https://…workers.dev', value:S.proxy || '', 'aria-label':'Link proxy'});
+  const oMsg = h('p', {class:'pinfo', role:'status'});
+  const openBox = h('div', {class:'wsbox'},
+    h('div', {class:'isec'}, 'Mở không gian đã lưu trên mây'),
+    h('div', {class:'f-row'}, oName, oPw), h('div', {class:'f-row'}, oProxy,
+      h('button', {type:'button', class:'btn', style:'margin:0', onclick:async () => {
+        const name = oName.value.trim(), pw = oPw.value, proxy = oProxy.value.trim();
+        if(!name || !pw || !/^https:\/\//.test(proxy)){ oMsg.textContent = 'Điền đủ tên, mật khẩu và link proxy.'; return; }
+        if(wsRegistry().list.length >= WS_MAX){ oMsg.textContent = `Đã đủ ${WS_MAX} không gian trên máy này.`; return; }
+        oMsg.textContent = 'Đang tải…';
+        try{
+          const key = await cloudKey(name, pw), remote = await cloudGet(key, proxy);
+          if(!remote || !remote.keys){ oMsg.textContent = 'Không thấy không gian này trên mây. Kiểm tra lại tên và mật khẩu.'; return; }
+          const id = 'w' + Math.random().toString(36).slice(2, 8);
+          wsRestore(id, remote.keys);
+          try{ const v = JSON.parse(localStorage.getItem(keyFor(id, 'v3')) || '{}'); v.proxy = proxy; localStorage.setItem(keyFor(id, 'v3'), JSON.stringify(v)); }catch(e){}
+          WSR = wsRegistry();
+          WSR.list.push({id, name:remote.name || name, pin:await lockHash(pw), cloud:{on:true, key, t:remote.t}});
+          WSR.current = id; saveRegistry(WSR);
+          try{ sessionStorage.setItem('chartcuatoi.unlock', id); }catch(e){}
+          reloadAll();
+        }catch(e){ oMsg.textContent = 'Không tải được: ' + e.message; }
+      }}, 'Mở')), oMsg);
+  F.replaceChildren(h('div', {class:'wslist'}, ...rows), create, cloudBox, openBox);
+}
+function updateWsBtn(){
+  const w = wsNow();
+  el.wsBtn.textContent = '';
+  el.wsBtn.append(h('span', {class:'wsav'}, (w.name.trim()[0] || '?').toUpperCase()), w.name);
+  el.wsBtn.title = `Không gian: ${w.name}${w.cloud && w.cloud.on ? ' (đồng bộ mây)' : ''}`;
+}
+el.wsBtn.onclick = () => { renderWsDialog(); el.wsDlg.showModal(); };
+updateWsBtn();
+
+/* ================= Tải thêm lịch sử khi kéo sang trái ================= */
+function onRange(r){
+  drawLayer.update(); scheduleCmp();
+  if(!r || loadingOlder || noMoreOlder || !baseBars.length || baseBars.length >= MAX_BASE) return;
+  if(r.from < 15) loadOlder();
+}
+async function loadOlder(){
+  loadingOlder = true;
+  const token = loadToken, src = SOURCES[srcName], base = plan()[0];
+  try{
+    const older = await src.fetch(sym(), base, {end:baseBars[0].t});
+    if(token !== loadToken) return;
+    const fresh = older.filter(b => b.t < baseBars[0].t);
+    if(!fresh.length){ noMoreOlder = true; return; }
+    const r = chart.timeScale().getVisibleLogicalRange(), before = bars.length;
+    baseBars = fresh.concat(baseBars);
+    rebuildBars(); compute(); setAllData();
+    const added = bars.length - before;
+    if(r && added > 0) chart.timeScale().setVisibleLogicalRange({from:r.from + added, to:r.to + added});
+    else if(added <= 0) noMoreOlder = true;
+  }catch(e){ /* lần kéo sau thử lại */ }
+  finally{ setTimeout(() => { loadingOlder = false; }, 500); }
+}
+
+/* ================= Cập nhật giá ================= */
+function setStatus(kind, text){
+  const d = document.createElement('span'); d.className = 'dot ' + (kind || '');
+  el.status.replaceChildren(d, document.createTextNode(text));
+}
+function stopLive(){
+  clearTimeout(wsTimer); clearInterval(pollTimer); pollTimer = null;
+  if(ws){ ws.onclose = null; ws.onerror = null; ws.onmessage = null; try{ ws.close(); }catch(e){} ws = null; }
+}
+function mergeBase(list){
+  let grew = false;
+  for(const nb of list){
+    const last = baseBars[baseBars.length-1];
+    if(!last || nb.t > last.t){ baseBars.push(nb); grew = true; }
+    else {
+      for(let i = baseBars.length-1; i >= 0 && i >= baseBars.length - 10; i--){
+        if(baseBars[i].t === nb.t){ baseBars[i] = nb; break; }
+      }
+    }
+  }
+  return grew;
+}
+function startLive(){
+  stopLive();
+  const src = SOURCES[srcName];
+  if(src.live === 'ws') return openWs();
+  const ms = isVN() ? 20000 : S.market === 'crypto' ? 10000 : 30000;
+  const token = loadToken;
+  pollTimer = setInterval(() => poll(token), ms);
+  liveStatus();
+}
+function liveStatus(){
+  if(!srcName || SOURCES[srcName].live === 'ws') return;
+  if(isVN()) setStatus(vnOpen() ? 'live' : '', vnOpen() ? 'Cập nhật mỗi 20 giây' : 'Tạm dừng cập nhật');
+  else setStatus('live', S.market === 'crypto' ? 'Cập nhật mỗi 10 giây' : 'Cập nhật mỗi 30 giây (có thể trễ ~15 phút)');
+}
+async function poll(token){
+  if(isVN() && !vnOpen()){ liveStatus(); return; }
+  try{
+    const list = await SOURCES[srcName].fetch(sym(), plan()[0], {recent:true});
+    if(token !== loadToken || !list.length) return;
+    schedule(mergeBase(list));
+    liveStatus();
+  }catch(e){ if(token === loadToken) setStatus('off', 'Mất kết nối, sẽ thử lại'); }
+}
+function openWs(){
+  const token = loadToken;
+  const url = `${BN_WS[wsHostIdx]}/ws/${sym().toLowerCase()}usdt@kline_${SOURCES.binance.iv[plan()[0]]}`;
+  try{ ws = new WebSocket(url); }catch(e){ return retryWs(token); }
+  ws.onopen = () => { wsBackoff = 1000; setStatus('live', 'Trực tiếp'); };
+  ws.onmessage = ev => {
+    if(token !== loadToken) return;
+    const k = JSON.parse(ev.data).k; if(!k) return;
+    schedule(mergeBase([{t:k.t/1000, o:+k.o, h:+k.h, l:+k.l, c:+k.c, v:+k.v}]) || k.x);
+  };
+  ws.onerror = () => {};
+  ws.onclose = () => { if(token === loadToken) retryWs(token); };
+}
+function retryWs(token){
+  setStatus('off', 'Đang kết nối lại');
+  wsHostIdx = (wsHostIdx + 1) % BN_WS.length;
+  wsTimer = setTimeout(() => { if(token === loadToken) openWs(); }, wsBackoff);
+  wsBackoff = Math.min(wsBackoff*2, 30000);
+}
+let pending = false, pendingFull = false;
+function schedule(full){
+  pendingFull = pendingFull || !!full;
+  if(pending) return; pending = true;
+  requestAnimationFrame(() => {
+    pending = false; const f = pendingFull; pendingFull = false;
+    rebuildBars(); compute();
+    if(f || bars.length !== drawnCount) setAllData(); else updateLast();
+    updateCompare(); updateQuote(); renderLegend(null);
+  });
+}
+function updateQuote(){
+  const b = bars[bars.length-1]; if(!b) return;
+  el.price.textContent = fmt(b.c);
+  el.price.className = 'price ' + (b.c >= b.o ? 'up' : 'down');
+  const pct = (b.c - b.o)/b.o*100;
+  el.chg.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}% nến ${S.tf}`;
+  document.title = `${fmt(b.c)} ${displaySym()} · Chart của tôi`;
+}
+function usSessionText(){
+  const now = Math.floor(Date.now()/1000), m = nyMin(now), dow = new Date((now + nyOffsetSec(now))*1000).getUTCDay();
+  if(dow === 0 || dow === 6) return 'Cuối tuần, sàn Mỹ nghỉ';
+  if(m < 570) return 'Sàn Mỹ chưa mở (9:30 New York)';
+  if(m >= 960) return 'Sàn Mỹ đã đóng cửa';
+  return 'Sàn Mỹ đang giao dịch';
+}
+function vnNow(){ const d = new Date(Date.now() + VN_OFF*1000); return {dow:d.getUTCDay(), min:d.getUTCHours()*60 + d.getUTCMinutes()}; }
+function vnOpen(){ const {dow, min} = vnNow(); return dow >= 1 && dow <= 5 && min >= 525 && min <= 915; }
+function vnSessionText(){
+  const {dow, min} = vnNow();
+  if(dow === 0 || dow === 6) return 'Cuối tuần, thị trường nghỉ';
+  if(min < 540) return 'Chưa mở cửa (9:00)';
+  if(min >= 690 && min < 780) return 'Nghỉ trưa';
+  if(min > 900) return 'Đã đóng cửa';
+  return 'Đang giao dịch';
+}
+setInterval(() => {
+  const b = bars[bars.length-1];
+  if(!b){ el.countdown.textContent = ''; return; }
+  if(replay.on){ el.countdown.textContent = 'Đang replay'; return; }
+  if(isVN()){ el.countdown.textContent = vnSessionText(); return; }
+  if(S.market === 'us'){ el.countdown.textContent = usSessionText(); return; }
+  if(b.ct == null){ el.countdown.textContent = ''; return; }
+  let s = Math.max(0, Math.round((b.ct + 1 - Date.now())/1000));
+  const d = Math.floor(s/86400); s -= d*86400;
+  const h = Math.floor(s/3600); s -= h*3600;
+  const m = Math.floor(s/60); s -= m*60;
+  const pad = x => String(x).padStart(2,'0');
+  const txt = d ? `${d} ngày ${h} giờ` : h ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+  el.countdown.textContent = `Nến ${S.tf} đóng sau ${txt}`;
+}, 1000);
+
+/* ================= So sánh với mã khác ================= */
+const CMP_COLORS = ['#e2861a','#8653c4','#d0457f','#119383','#c4860a'];
+let cmpData = {}, cmpToken = 0, cmpPending = false;
+const cmpList = () => S.compare[S.market] || [];
+async function fetchCompare(s, token){
+  const [base, kind, size] = plan(), key = `${S.market}:${s}`;
+  const order = [...new Set([S.src[key], ...ORDER[S.market]].filter(Boolean))];
+  for(const name of order){
+    const src = SOURCES[name];
+    if(!src || !srcFor(src, S.market) || !src.iv[base]) continue;
+    try{
+      let data = await src.fetch(s, base, {});
+      if(!data.length) continue;
+      for(let n = 0; n < Math.min(src.pages, 3) && baseBars.length && data[0].t > baseBars[0].t; n++){
+        const older = await src.fetch(s, base, {end:data[0].t}).catch(() => []);
+        const fresh = older.filter(b => b.t < data[0].t); if(!fresh.length) break;
+        data = fresh.concat(data);
+      }
+      if(token !== cmpToken) return undefined;
+      S.src[key] = name;
+      return new Map(aggregate(data, kind, size).map(b => [b.key, b.c]));
+    }catch(e){ /* thử nguồn tiếp theo */ }
+  }
+  return null;
+}
+async function loadCompare(){
+  const token = ++cmpToken, list = cmpList();
+  const res = await Promise.all(list.map(s => fetchCompare(s, token)));
+  if(token !== cmpToken || !bars.length) return;
+  list.forEach((s, i) => { if(res[i] !== undefined) cmpData[s] = res[i]; });
+  updateCompare(); renderLegend(null);
+}
+function updateCompare(){
+  if(!series.cmp || !chart || !bars.length) return;
+  const r = chart.timeScale().getVisibleLogicalRange();
+  const b0 = r ? Math.max(0, Math.min(bars.length - 1, Math.ceil(r.from))) : 0;
+  for(const c of series.cmp){
+    const m = c.sym == null ? null : cmpData[c.sym];
+    const vals = c.sym == null ? bars.map(b => b.c) : m ? bars.map(b => m.has(b.key) ? m.get(b.key) : null) : null;
+    if(!vals){ c.pct = null; c.s.setData([]); continue; }
+    let ref = null;
+    for(let i = b0; i < vals.length && ref == null; i++) if(vals[i] != null) ref = vals[i];
+    c.pct = vals.map(v => v == null || ref == null ? null : (v/ref - 1)*100);
+    c.s.setData(lineData(c.pct));
+  }
+}
+function scheduleCmp(){
+  if(cmpPending || !series.cmp) return; cmpPending = true;
+  requestAnimationFrame(() => { cmpPending = false; updateCompare(); });
+}
+setInterval(() => { if(cmpList().length && bars.length) loadCompare(); }, 120000);
+function renderCmpDialog(){
+  el.cmpList.replaceChildren(...cmpList().map((s, i) => h('div', {class:'cmprow'},
+    h('span', {class:'sw', style:`background:${CMP_COLORS[i % CMP_COLORS.length]};width:16px`}),
+    h('b', {}, s), cmpData[s] === null ? h('span', {class:'pinfo'}, 'không tải được') : null,
+    h('button', {type:'button', class:'x', title:`Bỏ ${s}`, 'aria-label':`Bỏ ${s}`, onclick:() => changeCompare(cmpList().filter(x => x !== s))}, '×'))));
+  if(!cmpList().length) el.cmpList.replaceChildren(h('p', {}, 'Chưa có mã nào.'));
+  el.cmpBtn.textContent = cmpList().length ? `So sánh (${cmpList().length})` : 'So sánh';
+}
+function changeCompare(list){
+  S.compare[S.market] = list; save(); renderCmpDialog();
+  if(!bars.length) return;
+  compute(); buildChart(chart.timeScale().getVisibleLogicalRange());
+  loadCompare().then(renderCmpDialog);
+}
+function addCompare(){
+  const v = cleanSymbol(el.cmpInput.value); el.cmpInput.value = '';
+  if(!v || v === sym() || cmpList().includes(v) || cmpList().length >= 5) return;
+  changeCompare([...cmpList(), v]);
+}
+el.cmpAdd.onclick = addCompare;
+el.cmpInput.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); addCompare(); } });
+el.cmpBtn.onclick = () => { renderCmpDialog(); el.cmpDlg.showModal(); el.cmpInput.focus(); };
+
+/* ================= Tải mã ================= */
+const displaySym = (m = S.market, s = sym()) => m === 'crypto' ? `${s}/USDT` : s;
+function showMsg(text, opts = {}){
+  el.msg.hidden = !text; el.msgText.textContent = text || '';
+  el.retry.hidden = !opts.retry; el.msgSet.hidden = !opts.proxy;
+}
+function targetBase(){
+  const [base, kind, size] = plan();
+  const ratio = kind === 'sec' ? size/BASE_SEC[base] : kind === 'vnhour' ? 2 : size;
+  return Math.min(Math.max(1000, 450*ratio), 6000);
+}
+async function loadAll(){
+  const token = ++loadToken;
+  stopLive(); noMoreOlder = false; loadingOlder = false; cmpData = {}; cmpToken++;
+  renderAll();
+  showMsg(`Đang tải ${displaySym()} ${S.tf}…`);
+  setStatus('', 'Đang kết nối'); el.source.textContent = '';
+  const s = sym(), base = plan()[0], key = `${S.market}:${s}`;
+  const order = [...new Set([S.src[key], ...ORDER[S.market]].filter(Boolean))];
+  let data = null, found = null; const errs = [];
+  for(const name of order){
+    const src = SOURCES[name];
+    if(!src || !srcFor(src, S.market) || !src.iv[base]) continue;
+    try{ data = await src.fetch(s, base, {}); if(data.length){ found = name; break; } }
+    catch(e){ errs.push({name, kind:e.kind || 'net'}); }
+    if(token !== loadToken) return;
+  }
+  if(token !== loadToken) return;
+  if(!found){
+    setStatus('off', 'Không có dữ liệu');
+    const names = ORDER[S.market].map(n => SOURCES[n].label).join(', ');
+    const blocked = !errs.some(e => e.kind === 'notfound');
+    const EX = {crypto:'BTC, SOL, PEPE', vn:'HPG, FPT, VNINDEX', us:'AAPL, NVDA, SPX', fx:'EURUSD, XAUUSD, DXY'};
+    if(!blocked) return showMsg(`Không tìm thấy ${displaySym()} trên ${names}. Kiểm tra lại mã, ví dụ ${EX[S.market]}.`);
+    if(S.market !== 'crypto' && !S.proxy) return showMsg(`${S.market === 'vn' ? 'Trình duyệt bị chặn khi lấy dữ liệu cổ phiếu VN.' : 'Chứng khoán Mỹ và Forex lấy từ Yahoo Finance, nơi luôn chặn trình duyệt gọi trực tiếp.'} Cần cài proxy (file proxy-worker.js) rồi dán link vào phần Cài đặt.`, {retry:true, proxy:true});
+    return showMsg(`Không kết nối được tới ${names}. Kiểm tra mạng hoặc thử bật VPN, rồi bấm Thử lại.`, {retry:true, proxy:true});
+  }
+  srcName = found; S.src[key] = found; save();
+  baseBars = data;
+  const src = SOURCES[found], target = targetBase();
+  for(let n = 0; n < src.pages && baseBars.length < target; n++){
+    let older = [];
+    try{ older = await src.fetch(s, base, {end:baseBars[0].t}); }catch(e){ break; }
+    if(token !== loadToken) return;
+    const fresh = older.filter(b => b.t < baseBars[0].t);
+    if(!fresh.length){ noMoreOlder = true; break; }
+    baseBars = fresh.concat(baseBars);
+  }
+  prec = precisionFor(baseBars[baseBars.length-1].c);
+  rebuildBars(); compute();
+  buildChart(null);
+  const n = bars.length;
+  chart.timeScale().setVisibleLogicalRange({from:Math.max(-5, n - 160), to:n + 8});
+  renderReplayBar();
+  if(!el.watch.hidden) renderWatch();
+  el.source.textContent = `Nguồn: ${src.label}`;
+  loadDrawings();
+  updateQuote(); showMsg('');
+  startLive();
+  if(cmpList().length) loadCompare();
+}
+function refreshIndicators(){
+  renderInds();
+  if(!bars.length) return;
+  compute(); buildChart(chart.timeScale().getVisibleLogicalRange());
+}
+
+/* ================= Thanh điều khiển ================= */
+function renderAll(){ renderMarket(); renderSymbol(); renderTfs(); renderInds(); renderRecents(); renderCmpDialog(); if(!el.watch.hidden) renderWatch(); }
+function renderMarket(){
+  el.market.replaceChildren(...MARKET_KEYS.map(k => [k, MARKETS[k].label]).map(([k, label]) => {
+    const b = document.createElement('button'); b.textContent = label;
+    b.setAttribute('aria-pressed', String(S.market === k));
+    b.onclick = () => { if(S.market === k) return; S.market = k; save(); loadAll(); };
+    return b;
+  }));
+}
+function renderSymbol(){
+  el.symbol.value = sym();
+  el.symbol.placeholder = ({crypto:'BTC', vn:'HPG', us:'AAPL', fx:'EURUSD'})[S.market];
+  el.symlist.replaceChildren(...LISTS[S.market].map(v => { const o = document.createElement('option'); o.value = v; return o; }));
+}
+function renderTfs(){
+  const nodes = [];
+  for(const k of TF_KEYS){
+    if(TF_GROUP_START.has(k) && nodes.length){ const g = document.createElement('span'); g.className = 'gap'; nodes.push(g); }
+    const b = document.createElement('button');
+    b.textContent = k; b.setAttribute('aria-pressed', String(k === S.tf));
+    b.onclick = () => { if(S.tf === k) return; S.tf = k; save(); loadAll(); };
+    nodes.push(b);
+  }
+  el.tfs.replaceChildren(...nodes);
+}
+function chip(label, color, on, onClick, disabledWhy){
+  const b = document.createElement('button');
+  const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = color;
+  b.append(sw, document.createTextNode(label));
+  b.setAttribute('aria-pressed', String(!!on));
+  if(disabledWhy){ b.disabled = true; b.title = disabledWhy; }
+  b.onclick = onClick;
+  return b;
+}
+function renderRecents(){
+  el.recents.replaceChildren(...S.recents[S.market].filter(s => s !== sym()).slice(0,6).map(s => {
+    const b = document.createElement('button'); b.textContent = s;
+    b.onclick = () => setSymbol(s); return b;
+  }));
+}
+function cleanSymbol(v, m = S.market){
+  let s = (v || '').toUpperCase().trim();
+  if(m === 'us') return s.replace(/\./g, '-').replace(/[^A-Z0-9^=\-]/g, '');
+  if(m === 'fx') return s.replace(/[^A-Z0-9^=.\-]/g, '');
+  s = s.replace(/[^A-Z0-9]/g, '');
+  if(m === 'crypto') s = s.replace(/(USDT|USD)$/, '') || s;
+  return s;
+}
+function setSymbol(raw){
+  const s = cleanSymbol(raw);
+  if(!s){ el.symbol.value = sym(); return; }
+  S.sym[S.market] = s;
+  S.recents[S.market] = [s, ...S.recents[S.market].filter(x => x !== s)].slice(0, 10);
+  save(); loadAll();
+}
+el.symbol.addEventListener('keydown', e => { if(e.key === 'Enter'){ el.symbol.blur(); } });
+el.symbol.addEventListener('change', () => { if(cleanSymbol(el.symbol.value) !== sym()) setSymbol(el.symbol.value); });
+el.retry.onclick = () => loadAll();
+
+/* ================= Bảng Chỉ báo (một nút cho tất cả) =================
+   Bật/tắt, chỉnh thông số và màu của mọi chỉ báo, kể cả chỉ báo ngoài. Đổi là thấy ngay. */
+function h(tag, props = {}, ...kids){
+  const n = document.createElement(tag);
+  for(const [k, v] of Object.entries(props)){
+    if(k === 'class') n.className = v; else if(k.startsWith('on')) n[k] = v; else if(k in n) n[k] = v; else n.setAttribute(k, v);
+  }
+  for(const k of kids) if(k != null) n.append(k);
+  return n;
+}
+function numIn(obj, key, label, min = 1, max = 1000, step = 1){
+  return h('label', {}, label, h('input', {type:'number', min, max, step, value:obj[key],
+    oninput:e => { const v = parseFloat(e.target.value); if(isFinite(v)) obj[key] = Math.min(max, Math.max(min, v)); }}));
+}
+function selIn(obj, key, options, label){
+  const s = h('select', {onchange:e => { obj[key] = e.target.value; }}, ...options.map(([v, t]) => h('option', {value:v}, t)));
+  s.value = obj[key];
+  return label ? h('label', {}, label, s) : s;
+}
+const hex6 = c => /^#[0-9a-f]{6}$/i.test(c || '');
+function colIn(obj, key, cssName, label){
+  const cur = obj[key] || (cssName ? cssVar(cssName) : '#888888');
+  return h('label', {class:'colr'}, label, h('input', {type:'color', value:hex6(cur) ? cur : '#888888', 'aria-label':`Màu ${label}`, oninput:e => { obj[key] = e.target.value; }}));
+}
+let cfgTimer = null;
+function cfgChanged(){ save(); clearTimeout(cfgTimer); cfgTimer = setTimeout(() => { refreshIndicators(); }, 200); }
+const pluginChanged = cfgChanged;
+const openRows = new Set();
+function indRow(key, title, obj, summary, colors, body, opts = {}){
+  const open = openRows.has(key);
+  const swatches = colors.map(([o, k, v]) => h('span', {class:'isw', style:`background:${o[k] || (v ? cssVar(v) : '#888')}`}));
+  const toggle = obj ? h('label', {class:'tg', title:obj.on ? 'Đang bật' : 'Đang tắt'},
+    h('input', {type:'checkbox', checked:!!obj.on, 'aria-label':`Bật/tắt ${title}`, onchange:e => { obj.on = e.target.checked; setTimeout(renderIndForm, 0); }}),
+    h('span', {class:'tgs'})) : h('span', {class:'tg tg-sp'});
+  const name = h('button', {type:'button', class:'iname', 'aria-expanded':String(open),
+    onclick:() => { open ? openRows.delete(key) : openRows.add(key); renderIndForm(); }},
+    h('b', {}, title), summary ? h('span', {class:'isum'}, summary) : null, h('span', {class:'iswr'}, ...swatches), h('span', {class:'chev2'}, open ? '▴' : '▾'));
+  const kids = open ? [...body(), colors.length ? h('div', {class:'f-row'}, ...colors.map(([o, k, v, l]) => colIn(o, k, v, l))) : null, opts.note ? h('div', {class:'pinfo'}, opts.note) : null] : [];
+  return h('div', {class:'irow' + (obj && !obj.on ? ' off' : '')}, h('div', {class:'irow-h'}, toggle, name, opts.extra || null),
+    open ? h('div', {class:'irow-b'}, ...kids) : null);
+}
+function renderIndForm(){
+  const C = S.cfg, maTypes = MA_TYPES.map(t => [t, t]), R = (...k) => h('div', {class:'f-row'}, ...k);
+  const sessWhy = (S.market === 'crypto' || S.market === 'fx') ? (SESSION_TFS.has(S.tf) ? '' : 'Chỉ hiện ở khung M5 đến H1.') : 'Chỉ dùng cho crypto và forex.';
+  const rows = [
+    h('div', {class:'isec'}, 'Trên giá'),
+    indRow('candle', 'Nến', null, '', [[C.candle, 'up', '--up', 'Nến tăng'], [C.candle, 'down', '--down', 'Nến giảm']], () => []),
+    ...C.mas.map((m, i) => indRow('ma' + i, `${m.type} ${m.len}`, m, 'Đường trung bình', [[m, 'color', null, 'Màu']],
+      () => [R(selIn(m, 'type', maTypes, 'Loại'), numIn(m, 'len', 'Độ dài', 1, 1000))],
+      {extra:h('button', {type:'button', class:'wbtn danger', title:'Bỏ đường này', 'aria-label':'Bỏ đường này', onclick:() => { C.mas.splice(i, 1); openRows.clear(); cfgChanged(); renderIndForm(); }}, '×')})),
+    C.mas.length < 8 ? h('button', {type:'button', class:'linkbtn addma', onclick:() => {
+      C.mas.push({on:true, type:'EMA', len:50, color:NEW_MA_COLORS[C.mas.length % NEW_MA_COLORS.length]}); openRows.add('ma' + (C.mas.length - 1)); cfgChanged(); renderIndForm();
+    }}, '+ Thêm đường trung bình') : null,
+    indRow('vwap', 'VWAP', C.vwap, ({D:'theo ngày', W:'theo tuần', M:'theo tháng'})[C.vwap.anchor], [[C.vwap, 'color', '--vwap', 'Màu']],
+      () => [R(selIn(C.vwap, 'anchor', [['D','Theo ngày'],['W','Theo tuần'],['M','Theo tháng']], 'Tính lại mỗi'))],
+      {note:vwapOK() ? '' : 'Khung đang xem lớn hơn mốc tính lại nên VWAP không hiện. Chọn mốc dài hơn hoặc khung nhỏ hơn.'}),
+    indRow('bb', 'Bollinger Bands', C.bb, `${C.bb.len}, ${C.bb.mult}`, [[C.bb, 'color', '--range', 'Màu']],
+      () => [R(numIn(C.bb, 'len', 'Độ dài', 2, 500), numIn(C.bb, 'mult', 'Hệ số', 0.1, 10, 0.1))]),
+    indRow('vol', 'Khối lượng', C.vol, C.vol.ma ? `MA ${C.vol.ma}` : '', [[C.vol, 'color', '--muted', 'Đường MA']],
+      () => [R(numIn(C.vol, 'ma', 'Đường MA (0 = tắt)', 0, 500))]),
+    indRow('sess', 'Phiên Á / London / New York', C.sess, '', [], () => [h('div', {class:'pinfo'}, 'Tô nền theo giờ New York: Á 18:00–02:00, London 02:00–08:00, New York 08:00–12:00.')], {note:sessWhy}),
+    indRow('range', 'Range Á + POC', C.range, '', [[C.range, 'color', '--range', 'Range'], [C.range, 'poc', '--poc', 'POC']], () => [], {note:sessWhy}),
+    indRow('strong', 'Nến mạnh qua EMA', C.strong, `EMA ${C.strong.len}`, [], () => [R(numIn(C.strong, 'len', 'EMA', 1, 500))]),
+    h('div', {class:'isec'}, 'Cửa sổ riêng dưới giá'),
+    indRow('rsi', 'RSI', C.rsi, `${C.rsi.len} · ${C.rsi.t1} ${C.rsi.l1} · ${C.rsi.t2} ${C.rsi.l2}`,
+      [[C.rsi, 'color', '--rsi', 'RSI'], [C.rsi, 'c1', '--ema9', 'Đường 1'], [C.rsi, 'c2', '--wma45', 'Đường 2']],
+      () => [
+        R(numIn(C.rsi, 'len', 'Độ dài RSI', 2, 500), numIn(C.rsi, 'height', 'Chiều cao cửa sổ (%)', 15, 70)),
+        R(h('label', {}, 'Đường 1'), selIn(C.rsi, 't1', maTypes), numIn(C.rsi, 'l1', 'Độ dài', 1, 500)),
+        R(h('label', {}, 'Đường 2'), selIn(C.rsi, 't2', maTypes), numIn(C.rsi, 'l2', 'Độ dài', 1, 500)),
+        R(h('label', {}, 'Các mức', h('input', {type:'text', value:C.rsi.levels, oninput:e => { C.rsi.levels = e.target.value; }})))]),
+    indRow('macd', 'MACD', C.macd, `${C.macd.fast} ${C.macd.slow} ${C.macd.signal}`, [[C.macd, 'c1', '--vwap', 'MACD'], [C.macd, 'c2', '--ema9', 'Tín hiệu']],
+      () => [R(numIn(C.macd, 'fast', 'Nhanh', 1, 500), numIn(C.macd, 'slow', 'Chậm', 1, 500), numIn(C.macd, 'signal', 'Tín hiệu', 1, 500))]),
+    indRow('stoch', 'Stoch RSI', C.stoch, `${C.stoch.rsiLen} ${C.stoch.stochLen} ${C.stoch.k} ${C.stoch.d}`, [[C.stoch, 'c1', '--vwap', 'K'], [C.stoch, 'c2', '--ema9', 'D']],
+      () => [R(numIn(C.stoch, 'rsiLen', 'RSI', 2, 500), numIn(C.stoch, 'stochLen', 'Stoch', 2, 500), numIn(C.stoch, 'k', 'K', 1, 100), numIn(C.stoch, 'd', 'D', 1, 100))])
+  ];
+  el.indForm.replaceChildren(...rows.filter(Boolean));
+  renderPluginList();
+  renderInds();
+}
+// mọi thay đổi trong bảng → vẽ lại chart (gom lại trong 0,2 giây)
+el.indForm.addEventListener('input', cfgChanged);
+el.indForm.addEventListener('change', e => { cfgChanged(); if(e.target.matches('select')) setTimeout(renderIndForm, 0); });
+el.plugList.addEventListener('input', cfgChanged);
+el.plugList.addEventListener('change', e => { cfgChanged(); if(e.target.matches('input[type=checkbox], select')) setTimeout(renderIndForm, 0); });
+function openIndDialog(focus){
+  el.plugMsg.textContent = '';
+  renderIndForm();
+  if(!el.indDlg.open) el.indDlg.showModal();
+  if(focus === 'plug') el.plugSection.scrollIntoView({block:'start'});
+}
+el.indReset.onclick = () => {
+  if(!confirm('Đưa các chỉ báo có sẵn (EMA, RSI, VWAP…) về thông số và màu mặc định? Chỉ báo ngoài giữ nguyên.')) return;
+  S.cfg = structuredClone(DEFAULT_CFG); openRows.clear(); cfgChanged(); renderIndForm();
+};
+function renderInds(){
+  const C = S.cfg;
+  const n = C.mas.filter(m => m.on).length + ['vwap','bb','vol','rsi','macd','stoch','sess','range','strong'].filter(k => C[k].on).length + S.plugins.filter(p => p.on).length;
+  const b = h('button', {type:'button', class:'indbtn', onclick:() => openIndDialog(), title:'Bật/tắt, chỉnh thông số và màu chỉ báo'},
+    h('span', {class:'fx'}, 'ƒx'), 'Chỉ báo', h('span', {class:'icount'}, String(n)));
+  el.inds.replaceChildren(b);
+}
+
+/* Cài đặt proxy */
+const openSettings = () => { el.proxyInput.value = S.proxy || ''; el.setDlg.showModal(); };
+el.setBtn.onclick = openSettings;
+el.msgSet.onclick = openSettings;
+el.setDlg.addEventListener('close', () => {
+  if(el.setDlg.returnValue !== 'save') return;
+  const v = el.proxyInput.value.trim();
+  if(v && !/^https:\/\//.test(v)) return;
+  if(v === S.proxy) return;
+  S.proxy = v; save(); loadAll();
+});
+
+/* Giao diện sáng/tối */
+function isDark(){ return cssVar('color-scheme') === 'dark'; }
+function themeLabel(){ el.themeBtn.textContent = isDark() ? 'Sáng' : 'Tối'; }
+el.themeBtn.onclick = () => {
+  S.theme = isDark() ? 'light' : 'dark';
+  document.documentElement.dataset.theme = S.theme; save(); themeLabel();
+  if(bars.length) buildChart(chart.timeScale().getVisibleLogicalRange());
+};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  themeLabel();
+  if(!S.theme && bars.length) buildChart(chart.timeScale().getVisibleLogicalRange());
+});
+themeLabel();
+renderToolbar();
+
+window.__chartDebug = { get plugins(){ return calc.plugins; }, get bars(){ return bars; }, get baseBars(){ return baseBars; }, get drawings(){ return drawings; }, get calc(){ return calc; }, aggregate, bucketKey };
+if(!LW){ showMsg('Không tải được thư viện vẽ chart. Kiểm tra kết nối mạng rồi mở lại trang.'); return; }
+setWatchOpen(S.watchOpen == null ? (!IN_FRAME && innerWidth >= 1100) : S.watchOpen);
+loadAll();
+cloudPullOnStart();
+})();
+</script>
+</body>
+</html>
