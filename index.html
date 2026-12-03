@@ -813,7 +813,7 @@ const defaults = {
   market:'crypto', sym:{crypto:'BTC', vn:'VNINDEX', us:'AAPL', fx:'XAUUSD'}, tf:'H4', theme:null, proxy:'',
   cfg:structuredClone(DEFAULT_CFG),
   recents:{crypto:['BTC','ETH','SOL'], vn:['VNINDEX','HPG','FPT'], us:['SPX','AAPL','NVDA'], fx:['XAUUSD','EURUSD','DXY']}, src:{},
-  draw:{}, magnet:true, hideDraw:false, drawStyle:{color:'', w:1.5, dash:'solid'},
+  draw:{}, magnet:true, keepTool:true, hideDraw:false, drawStyle:{color:'', w:1.5, dash:'solid'},
   pos:{crypto:{acct:1000, risk:1}, vn:{acct:100000000, risk:1}, us:{acct:1000, risk:1}, fx:{acct:1000, risk:1}, rr:2},
   compare:{crypto:[], vn:[], us:[], fx:[]}, plugins:[], watchOpen:null
 };
@@ -1962,7 +1962,7 @@ el.chart.addEventListener('pointerdown', e => {
     }
     if(draft){ finishDraft(pt); return; }
     const d = newDrawing(tool, pt);
-    if(['hline','ray','long','short'].includes(tool)){ drawings.push(d); selected = d; setTool('cursor'); commit(); return; }
+    if(['hline','ray','long','short'].includes(tool)){ drawings.push(d); doneDrawing(d); return; }
     draft = d; drag = {creating:true, x0:x, y0:y, moved:false};
     el.chart.setPointerCapture(e.pointerId);
     drawLayer.update(); return;
@@ -2002,8 +2002,9 @@ el.chart.addEventListener('pointermove', e => {
 });
 el.chart.addEventListener('pointerup', e => {
   if(draft && draft.type === 'brush'){
-    if(draft.pts.length > 1){ drawings.push(draft); selected = draft; }
-    draft = null; drag = null; setTool('cursor'); commit(); return;
+    const d = draft.pts.length > 1 ? draft : null;
+    if(d) drawings.push(d);
+    doneDrawing(d); return;
   }
   if(draft && NEED[draft.type]) return;             // sóng: chờ bấm điểm tiếp theo
   if(draft && drag && drag.creating){
@@ -2016,8 +2017,14 @@ el.chart.addEventListener('pointerup', e => {
 });
 function finishDraft(pt){
   if(pt) draft.pts[draft.pts.length - 1] = pt;
-  drawings.push(draft); selected = draft; draft = null; drag = null;
-  setTool('cursor'); commit();
+  const d = draft; drawings.push(d);
+  doneDrawing(d);
+}
+// vẽ xong một hình: giữ nguyên công cụ để vẽ tiếp (nếu bật "Giữ công cụ"), hoặc về con trỏ và chọn hình vừa vẽ
+function doneDrawing(d){
+  draft = null; drag = null;
+  if(S.keepTool){ selected = null; commit(); }
+  else { setTool('cursor'); selected = d; commit(); }
 }
 function commit(){ saveDrawings(); updateToolbar(); renderProps(); drawLayer.update(); swallow = false; lockChart(false); }
 function deleteSelected(){ if(!selected) return; drawings = drawings.filter(d => d !== selected); selected = null; commit(); }
@@ -2044,11 +2051,12 @@ function setTool(k){
   tool = k; draft = null; drag = null;
   if(k !== 'cursor'){ selected = null; if(S.hideDraw){ S.hideDraw = false; save(); } }
   el.chart.classList.toggle('drawing', k !== 'cursor');
-  el.hint.hidden = !HINTS[k]; el.hint.textContent = HINTS[k] || '';
+  el.hint.hidden = !HINTS[k];
+  el.hint.textContent = HINTS[k] ? HINTS[k] + (S.keepTool ? ' · Đang giữ công cụ, bấm Esc hoặc con trỏ để thoát' : '') : '';
   updateToolbar(); renderProps(); drawLayer.update();
 }
 function svg(inner){ return `<svg viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`; }
-let toolBtns = {}, magnetBtn, hideBtn, delBtn, clearBtn;
+let toolBtns = {}, keepBtn, magnetBtn, hideBtn, delBtn, clearBtn;
 function iconBtn(icon, title, onclick){
   const b = document.createElement('button'); b.innerHTML = svg(icon); b.title = title; b.setAttribute('aria-label', title); b.onclick = onclick; return b;
 }
@@ -2059,6 +2067,8 @@ function renderToolbar(){
     toolBtns[t.k] = b; nodes.push(b);
   }
   nodes.push(document.createElement('hr'));
+  keepBtn = iconBtn('<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>', 'Giữ công cụ: vẽ xong vẫn dùng tiếp công cụ đó',
+    () => { S.keepTool = !S.keepTool; save(); updateToolbar(); if(tool !== 'cursor') setTool(tool); });
   magnetBtn = iconBtn('<path d="M6 4v8a6 6 0 0 0 12 0V4"/><path d="M6 8h4M14 8h4"/>', 'Nam châm: hút vào giá mở/cao/thấp/đóng của nến',
     () => { S.magnet = !S.magnet; save(); updateToolbar(); });
   hideBtn = iconBtn('', 'Ẩn/hiện tất cả bản vẽ', () => { S.hideDraw = !S.hideDraw; if(S.hideDraw) selected = null; save(); updateToolbar(); renderProps(); drawLayer.update(); });
@@ -2067,7 +2077,7 @@ function renderToolbar(){
     if(!drawings.length) return;
     if(confirm(`Xóa tất cả ${drawings.length} bản vẽ của ${displaySym()}?`)){ drawings = []; selected = null; commit(); }
   });
-  nodes.push(magnetBtn, hideBtn, delBtn, clearBtn);
+  nodes.push(keepBtn, magnetBtn, hideBtn, delBtn, clearBtn);
   el.tools.replaceChildren(...nodes);
   updateToolbar();
 }
@@ -2077,6 +2087,8 @@ function updateToolbar(){
   if(!magnetBtn) return;
   for(const [k, b] of Object.entries(toolBtns)) b.setAttribute('aria-pressed', String(tool === k));
   magnetBtn.setAttribute('aria-pressed', String(!!S.magnet));
+  keepBtn.setAttribute('aria-pressed', String(!!S.keepTool));
+  keepBtn.title = S.keepTool ? 'Đang giữ công cụ: vẽ xong vẫn dùng tiếp (bấm để tắt)' : 'Giữ công cụ: vẽ xong vẫn dùng tiếp công cụ đó';
   hideBtn.innerHTML = svg(S.hideDraw ? EYE_OFF : EYE);
   hideBtn.setAttribute('aria-pressed', String(!!S.hideDraw));
   hideBtn.title = S.hideDraw ? `Hiện lại ${drawings.length} bản vẽ` : 'Ẩn tất cả bản vẽ';
