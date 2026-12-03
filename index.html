@@ -112,6 +112,16 @@ main{flex:1;position:relative;min-height:0}
 }
 .legend span b{font-weight:500;color:var(--muted);margin-right:4px}
 .legend[data-pane="0"]{top:8px}
+.fbar{position:absolute;z-index:6;display:flex;align-items:center;gap:1px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px 4px;box-shadow:0 4px 14px rgba(0,0,0,.12);max-width:calc(100% - 8px);overflow-x:auto;scrollbar-width:none}
+.fbar::-webkit-scrollbar{display:none}
+.fbar[hidden]{display:none}
+.fbar button{width:32px;height:32px;flex:none;border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center;padding:0}
+.fbar button:hover{color:var(--text);background:var(--bg)}
+.fbar button[aria-pressed="true"]{color:var(--accent);background:var(--accent-soft)}
+.fbar svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.fbar .fgrip{width:12px;height:26px;flex:none;cursor:grab;margin-right:2px;background:radial-gradient(circle, var(--muted) 1.1px, transparent 1.3px) 0 0/6px 6px;opacity:.6;touch-action:none}
+.fbar .fclose{width:24px}
+.fbar .fclose svg{width:14px;height:14px}
 .hint{position:absolute;left:52px;bottom:34px;z-index:3;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;pointer-events:none}
 .hint[hidden]{display:none}
 .props{position:absolute;left:52px;bottom:34px;z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;max-width:calc(100% - 140px);box-shadow:0 4px 16px rgba(0,0,0,.14)}
@@ -318,6 +328,7 @@ legend.sec{font-weight:600;padding:0 0 6px;display:flex;align-items:center;gap:8
   <div class="tools" id="tools" role="toolbar" aria-label="Công cụ vẽ"></div>
   <div id="chart"></div>
   <div id="legends"></div>
+  <div class="fbar" id="fbar" role="toolbar" aria-label="Thanh công cụ vẽ và đo" hidden></div>
   <div class="hint" id="hint" hidden></div>
   <div class="props" id="props" hidden></div>
   <aside class="watch" id="watch" hidden aria-label="Danh sách theo dõi">
@@ -813,7 +824,7 @@ const defaults = {
   market:'crypto', sym:{crypto:'BTC', vn:'VNINDEX', us:'AAPL', fx:'XAUUSD'}, tf:'H4', theme:null, proxy:'',
   cfg:structuredClone(DEFAULT_CFG),
   recents:{crypto:['BTC','ETH','SOL'], vn:['VNINDEX','HPG','FPT'], us:['SPX','AAPL','NVDA'], fx:['XAUUSD','EURUSD','DXY']}, src:{},
-  draw:{}, magnet:true, keepTool:true, hideDraw:false, drawStyle:{color:'', w:1.5, dash:'solid'},
+  draw:{}, magnet:true, keepTool:true, fbar:{on:true, x:null, y:null}, hideDraw:false, drawStyle:{color:'', w:1.5, dash:'solid'},
   pos:{crypto:{acct:1000, risk:1}, vn:{acct:100000000, risk:1}, us:{acct:1000, risk:1}, fx:{acct:1000, risk:1}, rr:2},
   compare:{crypto:[], vn:[], us:[], fx:[]}, plugins:[], watchOpen:null
 };
@@ -839,7 +850,7 @@ function loadS(){
   const merge = o => ({...structuredClone(defaults), ...o,
     sym:{...defaults.sym, ...(o.sym||{})}, recents:{...defaults.recents, ...(o.recents||{})},
     src:{...(o.src||{})}, draw:{...(o.draw||{})},
-    drawStyle:{...defaults.drawStyle, ...(o.drawStyle||{})},
+    drawStyle:{...defaults.drawStyle, ...(o.drawStyle||{})}, fbar:{...defaults.fbar, ...(o.fbar||{})},
     pos:{...Object.fromEntries(MARKET_KEYS.map(m => [m, {...defaults.pos[m], ...((o.pos||{})[m]||{})}])), rr:(o.pos||{}).rr || 2},
     compare:{...defaults.compare, ...(o.compare||{})}, seen:{...(o.seen||{})}, plugins:Array.isArray(o.plugins) ? o.plugins : [],
     cfg:mergeCfg(o.cfg)});
@@ -875,7 +886,7 @@ const el = {
   legends:$('legends'), msg:$('msg'), msgText:$('msgText'), retry:$('retry'), hint:$('hint'),
   msgSet:$('msgSet'), recents:$('recents'), themeBtn:$('themeBtn'), setBtn:$('setBtn'),
   setDlg:$('setDlg'), proxyInput:$('proxyInput'), indDlg:$('indDlg'), indForm:$('indForm'), indReset:$('indReset'),
-  tools:$('tools'), props:$('props'), cmpBtn:$('cmpBtn'), cmpDlg:$('cmpDlg'), cmpInput:$('cmpInput'), cmpAdd:$('cmpAdd'), cmpList:$('cmpList'),
+  tools:$('tools'), fbar:$('fbar'), props:$('props'), cmpBtn:$('cmpBtn'), cmpDlg:$('cmpDlg'), cmpInput:$('cmpInput'), cmpAdd:$('cmpAdd'), cmpList:$('cmpList'),
   wsBtn:$('wsBtn'), wsDlg:$('wsDlg'), wsForm:$('wsForm'),
   watch:$('watch'), wBtn:$('wBtn'), wBody:$('wBody'), wEdit:$('wEdit'), wClose:$('wClose'), wAddGroup:$('wAddGroup'),
   replay:$('replay'), rpBtn:$('rpBtn'), rpDate:$('rpDate'), rpBack:$('rpBack'), rpPlay:$('rpPlay'), rpFwd:$('rpFwd'),
@@ -1573,18 +1584,30 @@ const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.618];
 const FIB_COLORS = ['#8a96a3','#e0484e','#e2861a','#2fb35a','#119383','#2c6ad8','#8a96a3','#8653c4','#d0457f'];
 const TOOLS = [
   {k:'cursor', label:'Con trỏ (Esc)', icon:'<path d="M6 3l12 9-5.5 1L10 19z"/>'},
+  {k:'vline', label:'Đường thẳng đứng (xuyên giá và các cửa sổ dưới)', icon:'<path d="M12 2v20"/><circle cx="12" cy="12" r="1.8"/>'},
+  {k:'cross', label:'Đường chữ thập', icon:'<path d="M12 2v20M2 12h20"/>'},
   {k:'trend', label:'Đường xu hướng (đường chéo)', icon:'<path d="M4 19L20 5"/><circle cx="4.5" cy="18.5" r="1.6"/><circle cx="19.5" cy="5.5" r="1.6"/>'},
   {k:'ray', label:'Tia ngang', icon:'<path d="M5 12h16"/><circle cx="5" cy="12" r="1.8"/>'},
   {k:'hline', label:'Đường ngang', icon:'<path d="M2 12h20"/><circle cx="12" cy="12" r="1.8"/>'},
+  {k:'arrow', label:'Mũi tên', icon:'<path d="M5 19L19 5M11 5h8v8"/>'},
+  {k:'path', label:'Đường gấp khúc', icon:'<path d="M3 17l5-7 4 4 4-8 5 6"/><circle cx="3" cy="17" r="1.4"/><circle cx="21" cy="12" r="1.4"/>'},
   {k:'rect', label:'Hình chữ nhật', icon:'<rect x="4" y="6" width="16" height="12" rx="1"/>'},
   {k:'brush', label:'Bút vẽ tự do', icon:'<path d="M3 17c2.5 0 3-5 6-5s2.5 5 5.5 5S19 9 21 7"/>'},
+  {k:'text', label:'Chữ', icon:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'},
+  {k:'prange', label:'Đo giá', icon:'<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4M4 4h16M4 20h16"/>'},
+  {k:'drange', label:'Đo thời gian', icon:'<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4M4 4v16M20 4v16"/>'},
+  {k:'dprange', label:'Đo giá và thời gian', icon:'<rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="2 2"/><path d="M8 15l8-6M13 9h3v3"/>'},
   {k:'fib', label:'Fibonacci thoái lui', icon:'<path d="M3 5h18M3 10h18M3 14h18M3 19h18"/><path d="M5 19L19 5" stroke-dasharray="2 2"/>'},
   {k:'ew5', label:'Sóng Elliott 1-2-3-4-5', icon:'<path d="M2 19l4-7 3 3 5-11 3 6 5-6"/>'},
   {k:'abc', label:'Sóng điều chỉnh A-B-C', icon:'<path d="M3 5l6 11 5-6 7 10"/>'},
   {k:'long', label:'Vị thế Long', icon:'<rect x="4" y="4" width="16" height="8" rx="1"/><rect x="4" y="12" width="16" height="6" rx="1" stroke-dasharray="2 2"/><path d="M12 10V6M10 8l2-2 2 2"/>'},
   {k:'short', label:'Vị thế Short', icon:'<rect x="4" y="6" width="16" height="6" rx="1" stroke-dasharray="2 2"/><rect x="4" y="12" width="16" height="8" rx="1"/><path d="M12 14v4M10 16l2 2 2-2"/>'},
 ];
-const NEED = {ew5:6, abc:4};                     // số điểm cần bấm
+const NEED = {ew5:6, abc:4, path:Infinity};      // số điểm cần bấm (đường gấp khúc: bấm đúp hoặc Enter để kết thúc)
+const SPAN_ALL = new Set(['vline', 'cross']);     // xuyên qua cửa sổ giá và mọi cửa sổ dưới
+const MEASURE = new Set(['prange', 'drange', 'dprange']);
+// thanh công cụ nổi: những công cụ hay dùng
+const QUICK_TOOLS = ['cursor','vline','brush','trend','prange','drange','dprange','path','ray','cross','arrow','fib','long','short','hline','text','rect','ew5'];
 const WAVE_LABELS = {ew5:['0','1','2','3','4','5'], abc:['0','A','B','C']};
 const DASH = {solid:[], dash:[7,4], dot:[2,3]};
 let tool = 'cursor', drawings = [], selected = null, draft = null, drag = null;
@@ -1615,6 +1638,7 @@ function logicalToTime(l){
 let curPane = 'price', paneHosts = new Map();
 const hostSeries = key => key === 'price' ? series.candle : paneHosts.get(key);
 const paneOf = d => d.pane || 'price';
+const inThisPane = (d, key) => paneOf(d) === key || paneOf(d) === 'all';
 // toạ độ ngang dạng số thực (không làm tròn theo nến) để nét bút mượt
 function axisRef(){
   const ts = chart.timeScale(), x0 = ts.logicalToCoordinate(0), x1 = ts.logicalToCoordinate(1);
@@ -1673,7 +1697,11 @@ const drawLayer = {update(){ for(const l of drawLayers) l.update(); }};
 const ptsXY = d => d.pts.map(q => ({x:xOf(q.t), y:yOf(q.p)}));
 function handlesOf(d){
   switch(d.type){
-    case 'trend': case 'rect': case 'fib': case 'ew5': case 'abc': return ptsXY(d);
+    case 'trend': case 'rect': case 'fib': case 'ew5': case 'abc':
+    case 'arrow': case 'path': case 'prange': case 'drange': case 'dprange': return ptsXY(d);
+    case 'text': return [{x:xOf(d.pts[0].t), y:yOf(d.pts[0].p)}];
+    case 'vline': return [{x:xOf(d.pts[0].t), y:paintH/2}];
+    case 'cross': return [{x:xOf(d.pts[0].t), y:paintKey === d.hp ? yOf(d.pts[0].p) : paintH/2}];
     case 'ray': return [{x:xOf(d.pts[0].t), y:yOf(d.pts[0].p)}];
     case 'hline': return [{x:paintW/2, y:yOf(d.pts[0].p)}];
     case 'long': case 'short': {
@@ -1689,7 +1717,8 @@ function rgba(hex, a){
   if(h.length !== 6) return hex;
   return `rgba(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)},${a})`;
 }
-let paintW = 9999;
+let paintW = 9999, paintH = 400, paintKey = 'price';
+const textBox = new WeakMap();   // khung chữ đã vẽ, để bấm chọn
 function label(ctx, text, x, y, bg, fg, align = 'left'){
   ctx.setLineDash([]);
   ctx.font = '11px "Be Vietnam Pro", system-ui, sans-serif';
@@ -1716,10 +1745,10 @@ function smoothPath(ctx, P){
   ctx.stroke();
 }
 function paint(ctx, size, key = 'price'){
-  paintW = size.width;
+  paintW = size.width; paintH = size.height; paintKey = key;
   paintReplayPick(ctx, size);
   if(!chart || !bars.length || S.hideDraw) return;
-  const list = (draft ? [...drawings, draft] : drawings).filter(d => paneOf(d) === key);
+  const list = (draft ? [...drawings, draft] : drawings).filter(d => inThisPane(d, key));
   const prev = curPane; curPane = key;
   for(const d of list){
     try{ paintOne(ctx, size, d, d === selected || d === draft); }catch(e){}
@@ -1741,12 +1770,79 @@ function posInfo(d){
 const fmtMoney = v => isVN() ? `${Math.round(v).toLocaleString('vi-VN')} đ` : `${v.toLocaleString('en-US',{maximumFractionDigits:2})} ${S.market === 'crypto' ? 'USDT' : 'USD'}`;
 const fmtQty = q => isVN() ? `${q.toLocaleString('vi-VN')} cp` : q.toLocaleString('en-US',{maximumSignificantDigits:6}) + (S.market === 'us' ? ' cp' : '');
 
+const fmtDur = sec => {
+  sec = Math.abs(sec); const d = Math.floor(sec/86400), hh = Math.floor(sec%86400/3600), m = Math.round(sec%3600/60);
+  return d >= 1 ? `${d} ngày${hh ? ' ' + hh + ' giờ' : ''}` : hh ? `${hh} giờ${m ? ' ' + m + ' phút' : ''}` : `${m} phút`;
+};
+const fmtWhen = t => new Date(t*1000).toLocaleString('vi-VN', INTRADAY.has(S.tf) ? {day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'} : {day:'2-digit', month:'2-digit', year:'numeric'});
+function arrowHead(ctx, a, b, len = 10){
+  const ang = Math.atan2(b.y - a.y, b.x - a.x);
+  ctx.setLineDash([]); ctx.beginPath();
+  ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - len*Math.cos(ang - 0.45), b.y - len*Math.sin(ang - 0.45));
+  ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - len*Math.cos(ang + 0.45), b.y - len*Math.sin(ang + 0.45));
+  ctx.stroke();
+}
+function paintMeasure(ctx, size, d, H){
+  if(H.some(h => h.x == null)) return;
+  const [a, b] = H, [pa, pb] = d.pts;
+  const up = pb.p >= pa.p, col = up ? '#2962ff' : '#e0484e';
+  const xl = Math.min(a.x, b.x), xr = Math.max(a.x, b.x), yt = Math.min(a.y, b.y), yb = Math.max(a.y, b.y);
+  const showP = d.type !== 'drange', showT = d.type !== 'prange';
+  const bx = showT ? xl : xl - 0, bw = showT ? xr - xl : Math.max(xr - xl, 0);
+  const by = showP ? yt : 0, bh = showP ? yb - yt : size.height;
+  ctx.fillStyle = rgba(col, 0.13); ctx.fillRect(bx, by, Math.max(bw, 1), bh);
+  ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.setLineDash([]);
+  const cx = (xl + xr)/2, cy = (yt + yb)/2;
+  if(showP){ ctx.beginPath(); ctx.moveTo(cx, a.y); ctx.lineTo(cx, b.y); ctx.stroke(); arrowHead(ctx, {x:cx, y:a.y}, {x:cx, y:b.y}, 8); }
+  if(showT){ ctx.beginPath(); ctx.moveTo(a.x, cy); ctx.lineTo(b.x, cy); ctx.stroke(); arrowHead(ctx, {x:a.x, y:cy}, {x:b.x, y:cy}, 8); }
+  const parts = [];
+  if(showP){
+    const dp = pb.p - pa.p, pct = pa.p ? dp/Math.abs(pa.p)*100 : 0;
+    parts.push(`${dp >= 0 ? '+' : '−'}${fmt(Math.abs(dp))} (${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}%)`);
+  }
+  if(showT){
+    const nb = Math.round(timeToLogical(pb.t) - timeToLogical(pa.t));
+    parts.push(`${nb} nến · ${fmtDur(pb.t - pa.t)}`);
+  }
+  const ly = showP ? (up ? yt - 14 : yb + 14) : Math.min(size.height - 14, Math.max(14, cy - 22));
+  label(ctx, parts.join(' · '), cx, ly, col, '#fff', 'center');
+}
 function paintOne(ctx, size, d, sel){
   const st = styleOf(d);
   ctx.lineWidth = st.w; ctx.strokeStyle = st.color; ctx.setLineDash(st.dash);
   const H = handlesOf(d);
   if(H.some(h => h.y == null)) return;
   switch(d.type){
+    case 'vline': case 'cross': {
+      const x = H[0].x; if(x == null) return;
+      polyline(ctx, [{x, y:0}, {x, y:size.height}]);
+      if(d.type === 'cross' && paintKey === d.hp){ polyline(ctx, [{x:0, y:H[0].y}, {x:size.width, y:H[0].y}]); label(ctx, fmt(d.pts[0].p), size.width - 4, H[0].y - 11, st.color, '#fff', 'right'); }
+      if(paintKey === 'price') label(ctx, fmtWhen(d.pts[0].t), x, size.height - 12, st.color, '#fff', 'center');
+      break;
+    }
+    case 'arrow': {
+      if(H.some(h => h.x == null)) return;
+      polyline(ctx, H); arrowHead(ctx, H[0], H[1], 10 + st.w*2);
+      break;
+    }
+    case 'path': {
+      if(H.some(h => h.x == null)) return;
+      ctx.lineJoin = 'round'; polyline(ctx, H);
+      break;
+    }
+    case 'text': {
+      if(H[0].x == null) return;
+      const fs = d.fs || 14;
+      ctx.setLineDash([]); ctx.font = `500 ${fs}px "Be Vietnam Pro", system-ui, sans-serif`; ctx.textBaseline = 'middle';
+      const lines = String(d.text || '').split('\n'), lh = fs*1.3;
+      const w = Math.max(...lines.map(l => ctx.measureText(l).width), 8), hgt = lh*lines.length;
+      ctx.fillStyle = st.color;
+      lines.forEach((l, i) => ctx.fillText(l, H[0].x, H[0].y + i*lh));
+      textBox.set(d, {x:H[0].x - 4, y:H[0].y - lh/2 - 3, w:w + 8, h:hgt + 6});
+      if(sel){ ctx.strokeStyle = st.color; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.strokeRect(H[0].x - 4, H[0].y - lh/2 - 3, w + 8, hgt + 6); ctx.setLineDash([]); }
+      break;
+    }
+    case 'prange': case 'drange': case 'dprange': paintMeasure(ctx, size, d, H); break;
     case 'trend': {
       if(H.some(h => h.x == null)) return;
       let [a, b] = H, end = b;
@@ -1860,7 +1956,8 @@ function nearPath(P, x, y, tol){
 }
 function hitTest(x, y, tol){
   if(S.hideDraw) return null;
-  const order = (selected ? [selected, ...drawings.filter(d => d !== selected).reverse()] : [...drawings].reverse()).filter(d => paneOf(d) === curPane);
+  { const panes = chart.panes(), idx = curPane === 'price' ? 0 : subPanes.indexOf(curPane) + 1; if(panes[idx]){ paintH = panes[idx].getHeight(); paintKey = curPane; } }
+  const order = (selected ? [selected, ...drawings.filter(d => d !== selected).reverse()] : [...drawings].reverse()).filter(d => inThisPane(d, curPane));
   for(const d of order){
     const H = handlesOf(d);
     for(let i=0;i<H.length;i++) if(H[i].x != null && H[i].y != null && Math.hypot(x - H[i].x, y - H[i].y) <= tol + 2) return {d, h:i};
@@ -1873,7 +1970,17 @@ function hitTest(x, y, tol){
         if(nearPath([H[0], b], x, y, tol)) return {d, h:'body'};
         break;
       }
-      case 'ew5': case 'abc': if(nearPath(H, x, y, tol)) return {d, h:'body'}; break;
+      case 'ew5': case 'abc': case 'path': case 'arrow': if(nearPath(H, x, y, tol)) return {d, h:'body'}; break;
+      case 'vline': if(H[0].x != null && Math.abs(x - H[0].x) <= tol) return {d, h:'body'}; break;
+      case 'cross': if(H[0].x != null && (Math.abs(x - H[0].x) <= tol || (curPane === d.hp && Math.abs(y - yOf(d.pts[0].p)) <= tol))) return {d, h:'body'}; break;
+      case 'text': { const b = textBox.get(d); if(b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return {d, h:'body'}; break; }
+      case 'prange': case 'drange': case 'dprange': {
+        if(H.some(h => h.x == null)) break;
+        const xl = Math.min(H[0].x, H[1].x) - tol, xr = Math.max(H[0].x, H[1].x) + tol;
+        const yt = d.type === 'drange' ? -1e9 : Math.min(H[0].y, H[1].y) - tol, yb = d.type === 'drange' ? 1e9 : Math.max(H[0].y, H[1].y) + tol;
+        if(x >= xl && x <= xr && y >= yt && y <= yb) return {d, h:'body'};
+        break;
+      }
       case 'brush': if(nearPath(ptsXY(d), x, y, tol + 2)) return {d, h:'body'}; break;
       case 'hline': if(Math.abs(y - H[0].y) <= tol) return {d, h:'body'}; break;
       case 'ray': if(H[0].x != null && x >= H[0].x - tol && Math.abs(y - H[0].y) <= tol) return {d, h:'body'}; break;
@@ -1903,7 +2010,9 @@ function newDrawing(type, pt){
   }
   const base = {id:uid(), type, color:st.color || '', w:st.w, dash:'solid'};
   if(curPane !== 'price') base.pane = curPane;
-  if(type === 'hline' || type === 'ray' || type === 'brush') return {...base, pts:[{...pt}]};
+  if(SPAN_ALL.has(type)){ base.pane = 'all'; if(type === 'cross') base.hp = curPane; }
+  if(type === 'text') return {...base, pts:[{...pt}], text:'', fs:14};
+  if(type === 'hline' || type === 'ray' || type === 'brush' || SPAN_ALL.has(type)) return {...base, pts:[{...pt}]};
   return {...base, pts:[{...pt}, {...pt}]};
 }
 function applyDrag(d, h, pt, start, orig){
@@ -1916,6 +2025,12 @@ function applyDrag(d, h, pt, start, orig){
     else if(h === 1) d.tp = pt.p;
     else if(h === 2) d.sl = pt.p;
     else if(h === 3) d.t1 = pt.t;
+    return;
+  }
+  if(SPAN_ALL.has(d.type)){
+    const samePane = d.type === 'cross' && curPane === d.hp;
+    const dl = timeToLogical(pt.t) - timeToLogical(start.t);
+    d.pts = [{t:logicalToTime(timeToLogical(orig.pts[0].t) + dl), p:samePane && start.pane === curPane ? orig.pts[0].p + (pt.p - start.p) : orig.pts[0].p}];
     return;
   }
   if(h === 'body'){
@@ -1937,7 +2052,7 @@ el.chart.addEventListener('pointerdown', e => {
   const {x, y: yRaw} = localXY(e);
   if(x < 0 || x > paneWidth()) return;
   // bản vẽ đang dở (sóng Elliott…) giữ cửa sổ của nó; còn lại lấy cửa sổ dưới con trỏ
-  const pa = draft ? {key:paneOf(draft), top:paneTop(paneOf(draft))} : paneAt(yRaw);
+  const pa = draft && paneOf(draft) !== 'all' ? {key:paneOf(draft), top:paneTop(paneOf(draft))} : paneAt(yRaw);
   if(!pa) return;
   if(replay.picking){ e.stopPropagation(); replayPickAt(x); return; }
   if(tool !== 'cursor' && isPos({type:tool}) && pa.key !== 'price'){ el.hint.hidden = false; el.hint.textContent = 'Vị thế Long/Short chỉ vẽ trên cửa sổ giá'; return; }
@@ -1962,7 +2077,13 @@ el.chart.addEventListener('pointerdown', e => {
     }
     if(draft){ finishDraft(pt); return; }
     const d = newDrawing(tool, pt);
-    if(['hline','ray','long','short'].includes(tool)){ drawings.push(d); doneDrawing(d); return; }
+    if(tool === 'text'){
+      const txt = prompt('Nội dung chữ (xuống dòng: gõ \\n)');
+      swallow = false; lockChart(false);
+      if(!txt || !txt.trim()) return;
+      d.text = txt.replace(/\\n/g, '\n'); drawings.push(d); doneDrawing(d); return;
+    }
+    if(['hline','ray','long','short','vline','cross'].includes(tool)){ drawings.push(d); doneDrawing(d); return; }
     draft = d; drag = {creating:true, x0:x, y0:y, moved:false};
     el.chart.setPointerCapture(e.pointerId);
     drawLayer.update(); return;
@@ -1971,7 +2092,7 @@ el.chart.addEventListener('pointerdown', e => {
   if(!hit){ if(selected){ selected = null; updateToolbar(); renderProps(); drawLayer.update(); } swallow = false; return; }
   swallow = true; e.stopPropagation(); lockChart(true);
   if(selected !== hit.d){ selected = hit.d; updateToolbar(); renderProps(); }
-  const start = pointAt(x, y) || {t:0, p:0};
+  const start = {...(pointAt(x, y) || {t:0, p:0}), pane:curPane};
   drag = {d:hit.d, h:hit.h, start, orig:structuredClone(hit.d)};
   el.chart.setPointerCapture(e.pointerId);
   drawLayer.update();
@@ -1982,7 +2103,8 @@ el.chart.addEventListener('pointermove', e => {
   if(replay.picking){ replay.hoverX = x >= 0 && x <= paneWidth() && paneAt(yRaw) ? x : null; drawLayer.update(); return; }
   const owner = draft || (drag && drag.d);
   if(!owner) return;
-  curPane = paneOf(owner);
+  if(paneOf(owner) === 'all'){ const pa = paneAt(yRaw) || {key:'price', top:0}; curPane = pa.key; }
+  else curPane = paneOf(owner);
   const y = yRaw - paneTop(curPane);
   if(draft){
     if(draft.type === 'brush'){
@@ -2015,6 +2137,16 @@ el.chart.addEventListener('pointerup', e => {
   if(drag && drag.d){ drag = null; commit(); }
   if(!draft){ swallow = false; lockChart(false); }
 });
+function finishPath(){
+  if(!draft || draft.type !== 'path') return false;
+  // bỏ các điểm trùng do bấm đúp
+  const P = draft.pts.filter((q, i, a) => i === 0 || Math.abs(timeToLogical(q.t) - timeToLogical(a[i-1].t)) > 0.05 || Math.abs(q.p - a[i-1].p) > Math.abs(q.p)*1e-6);
+  if(P.length > 1 && P.length === draft.pts.length) P.pop();   // điểm cuối đang đi theo chuột
+  draft.pts = P;
+  if(P.length < 2){ draft = null; drawLayer.update(); return true; }
+  const d = draft; drawings.push(d); doneDrawing(d); return true;
+}
+el.chart.addEventListener('dblclick', e => { if(draft && draft.type === 'path'){ e.stopPropagation(); finishPath(); } }, true);
 function finishDraft(pt){
   if(pt) draft.pts[draft.pts.length - 1] = pt;
   const d = draft; drawings.push(d);
@@ -2036,6 +2168,7 @@ document.addEventListener('keydown', e => {
     if(e.key === ' '){ e.preventDefault(); toggleReplayPlay(); return; }
     if(e.key === 'Escape' && replay.picking){ exitReplay(); return; }
   }
+  if((e.key === 'Enter' || e.key === 'Escape') && draft && draft.type === 'path' && draft.pts.length > 2){ e.preventDefault(); finishPath(); return; }
   if(e.key === 'Escape'){ draft = null; drag = null; selected = null; setTool('cursor'); commit(); }
   if((e.key === 'Delete' || e.key === 'Backspace') && selected){ e.preventDefault(); deleteSelected(); }
 });
@@ -2045,6 +2178,10 @@ const HINTS = {
   hline:'Bấm vào mức giá', ray:'Bấm vào điểm bắt đầu', brush:'Giữ chuột (hoặc ngón tay) và vẽ',
   ew5:'Bấm lần lượt 6 điểm: điểm bắt đầu, rồi đỉnh/đáy sóng 1, 2, 3, 4, 5 (Esc để hủy)',
   abc:'Bấm lần lượt 4 điểm: điểm bắt đầu, rồi A, B, C (Esc để hủy)',
+  vline:'Bấm vào thời điểm cần đánh dấu, đường xuyên qua cả giá và RSI', cross:'Bấm vào điểm cần đánh dấu',
+  arrow:'Bấm điểm đầu rồi điểm mũi tên, hoặc kéo', path:'Bấm lần lượt các điểm, bấm đúp hoặc Enter để kết thúc',
+  text:'Bấm vào chỗ muốn ghi chữ', prange:'Bấm hai mức giá cần đo, hoặc kéo', drange:'Bấm hai thời điểm cần đo, hoặc kéo',
+  dprange:'Bấm hai góc vùng cần đo, hoặc kéo',
   long:'Bấm vào giá vào lệnh, sau đó kéo chốt lời và cắt lỗ', short:'Bấm vào giá vào lệnh, sau đó kéo chốt lời và cắt lỗ'
 };
 function setTool(k){
@@ -2056,15 +2193,16 @@ function setTool(k){
   updateToolbar(); renderProps(); drawLayer.update();
 }
 function svg(inner){ return `<svg viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`; }
-let toolBtns = {}, keepBtn, magnetBtn, hideBtn, delBtn, clearBtn;
+let toolBtns = {}, fbarBtn, keepBtn, magnetBtn, hideBtn, delBtn, clearBtn;
 function iconBtn(icon, title, onclick){
   const b = document.createElement('button'); b.innerHTML = svg(icon); b.title = title; b.setAttribute('aria-label', title); b.onclick = onclick; return b;
 }
 function renderToolbar(){
+  toolBtns = {};
   const nodes = [];
   for(const t of TOOLS){
     const b = iconBtn(t.icon, t.label, () => setTool(tool === t.k && t.k !== 'cursor' ? 'cursor' : t.k));
-    toolBtns[t.k] = b; nodes.push(b);
+    (toolBtns[t.k] = toolBtns[t.k] || []).push(b); nodes.push(b);
   }
   nodes.push(document.createElement('hr'));
   keepBtn = iconBtn('<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>', 'Giữ công cụ: vẽ xong vẫn dùng tiếp công cụ đó',
@@ -2077,15 +2215,49 @@ function renderToolbar(){
     if(!drawings.length) return;
     if(confirm(`Xóa tất cả ${drawings.length} bản vẽ của ${displaySym()}?`)){ drawings = []; selected = null; commit(); }
   });
-  nodes.push(keepBtn, magnetBtn, hideBtn, delBtn, clearBtn);
+  fbarBtn = iconBtn('<rect x="2" y="8" width="20" height="8" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/>', 'Hiện/ẩn thanh công cụ nổi',
+    () => { S.fbar.on = !S.fbar.on; save(); renderFloatBar(); updateToolbar(); });
+  nodes.push(keepBtn, magnetBtn, fbarBtn, hideBtn, delBtn, clearBtn);
   el.tools.replaceChildren(...nodes);
+  renderFloatBar();
   updateToolbar();
 }
+/* ---- thanh công cụ nổi (kéo đi đâu cũng được) ---- */
+function renderFloatBar(){
+  const bar = el.fbar;
+  bar.hidden = !S.fbar.on;
+  if(!S.fbar.on){ bar.replaceChildren(); for(const k in toolBtns) toolBtns[k] = toolBtns[k].filter(b => !b.closest('.fbar')); return; }
+  const grip = document.createElement('div'); grip.className = 'fgrip'; grip.title = 'Kéo để di chuyển'; grip.setAttribute('aria-label', 'Kéo để di chuyển thanh công cụ');
+  const btns = QUICK_TOOLS.map(k => TOOLS.find(t => t.k === k)).filter(Boolean).map(t => {
+    const b = iconBtn(t.icon, t.label, () => setTool(tool === t.k && t.k !== 'cursor' ? 'cursor' : t.k));
+    (toolBtns[t.k] = toolBtns[t.k] || []).push(b); return b;
+  });
+  const close = iconBtn('<path d="M6 6l12 12M18 6L6 18"/>', 'Ẩn thanh công cụ nổi', () => { S.fbar.on = false; save(); renderFloatBar(); updateToolbar(); });
+  close.className = 'fclose';
+  bar.replaceChildren(grip, ...btns, close);
+  placeFloatBar();
+  grip.onpointerdown = e => {
+    e.preventDefault(); grip.setPointerCapture(e.pointerId);
+    const r0 = bar.getBoundingClientRect(), host = bar.parentElement.getBoundingClientRect(), dx = e.clientX - r0.left, dy = e.clientY - r0.top;
+    grip.onpointermove = m => { S.fbar.x = m.clientX - host.left - dx; S.fbar.y = m.clientY - host.top - dy; placeFloatBar(); };
+    grip.onpointerup = () => { grip.onpointermove = grip.onpointerup = null; save(); };
+  };
+}
+function placeFloatBar(){
+  const bar = el.fbar, host = bar.parentElement; if(!host || bar.hidden) return;
+  const W = host.clientWidth, H = host.clientHeight, bw = bar.offsetWidth, bh = bar.offsetHeight;
+  let x = S.fbar.x, y = S.fbar.y;
+  if(x == null){ x = Math.max(50, (W - bw)/2); y = 34; }
+  x = Math.max(0, Math.min(x, W - Math.min(bw, W))); y = Math.max(0, Math.min(y, H - bh));
+  bar.style.left = x + 'px'; bar.style.top = y + 'px';
+}
+addEventListener('resize', () => placeFloatBar());
 const EYE = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
 const EYE_OFF = '<path d="M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.1-1.6"/><path d="M4 20L20 4"/>';
 function updateToolbar(){
   if(!magnetBtn) return;
-  for(const [k, b] of Object.entries(toolBtns)) b.setAttribute('aria-pressed', String(tool === k));
+  for(const [k, list] of Object.entries(toolBtns)) for(const b of list) b.setAttribute('aria-pressed', String(tool === k));
+  if(fbarBtn) fbarBtn.setAttribute('aria-pressed', String(!!S.fbar.on));
   magnetBtn.setAttribute('aria-pressed', String(!!S.magnet));
   keepBtn.setAttribute('aria-pressed', String(!!S.keepTool));
   keepBtn.title = S.keepTool ? 'Đang giữ công cụ: vẽ xong vẫn dùng tiếp (bấm để tắt)' : 'Giữ công cụ: vẽ xong vẫn dùng tiếp công cụ đó';
@@ -2114,6 +2286,12 @@ function renderProps(){
     dash.value = d.dash || 'solid';
     rows.push(h('div', {class:'f-row'}, h('label', {}, 'Màu', color), width, dash,
       d.type === 'trend' ? h('label', {}, h('input', {type:'checkbox', checked:!!d.ext, onchange:e => { d.ext = e.target.checked; changed(); }}), 'Kéo dài') : null));
+    if(d.type === 'text'){
+      const fs = h('select', {'aria-label':'Cỡ chữ', onchange:e => { d.fs = +e.target.value; changed(); }}, ...[11,14,18,24,32].map(v => h('option', {value:v}, v + ' px')));
+      fs.value = String(d.fs || 14);
+      rows.push(h('div', {class:'f-row'}, h('label', {}, 'Chữ', h('textarea', {rows:2, value:d.text || '', style:'min-width:14em;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--bg)',
+        oninput:e => { d.text = e.target.value; changed(); }})), fs));
+    }
   } else {
     const info = h('div', {class:'pinfo'});
     const refresh = () => {
