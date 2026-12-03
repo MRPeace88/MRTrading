@@ -733,12 +733,13 @@ const PLAN = {
     W:['1w','week',1], '2W':['1w','week',2], '3W':['1w','week',3],
     '1M':['1M','month',1], '3M':['1M','month',3], '6M':['1M','month',6], '12M':['1M','month',12]
   },
+  // cổ phiếu VN: khung tuần/tháng ghép từ nến ngày (nguồn VN trả nến tuần/tháng không ổn định)
   vn:{
     M5:['5m','sec',300], M15:['15m','sec',900], M30:['30m','sec',1800], H1:['1h','sec',3600],
     H4:['1h','vnhour',4], H8:['1h','vnhour',8], H12:['1h','vnhour',12],
     D:['1d','wday',1], '2D':['1d','wday',2], '3D':['1d','wday',3], '5D':['1d','wday',5],
-    W:['1w','week',1], '2W':['1w','week',2], '3W':['1w','week',3],
-    '1M':['1M','month',1], '3M':['1M','month',3], '6M':['1M','month',6], '12M':['1M','month',12]
+    W:['1d','week',1], '2W':['1d','week',2], '3W':['1d','week',3],
+    '1M':['1d','month',1], '3M':['1d','month',3], '6M':['1d','month',6], '12M':['1d','month',12]
   },
   us:{
     M5:['5m','sec',300], M15:['15m','sec',900], M30:['30m','sec',1800], H1:['1h','sec',3600],
@@ -907,7 +908,7 @@ const cols = j => j.t.map((t,i) => ({t:+t, o:+j.o[i], h:+j.h[i], l:+j.l[i], c:+j
    end: lấy nến TRƯỚC thời điểm này (giây). recent: chỉ lấy vài nến mới nhất để cập nhật. */
 const BN_REST = ['https://api.binance.com','https://data-api.binance.vision'];
 const BN_WS = ['wss://stream.binance.com:9443','wss://data-stream.binance.vision'];
-const VN_SPAN = {'5m':25,'15m':70,'30m':140,'1h':400,'1d':4500,'1w':11000,'1M':11000};   // số ngày mỗi lần tải
+const VN_SPAN = {'5m':25,'15m':70,'30m':140,'1h':400,'1d':9500,'1w':11000,'1M':11000};   // số ngày mỗi lần tải
 const VN_RECENT = {'5m':2,'15m':3,'30m':4,'1h':6,'1d':12,'1w':40,'1M':130};
 const VN_INDEX = /^(VNINDEX|VN30|VN100|HNX|HNXINDEX|HNX30|UPCOM|UPCOMINDEX|VNMID|VNSML|VNXALL)$/;
 
@@ -3012,7 +3013,8 @@ function showMsg(text, opts = {}){
 }
 function targetBase(){
   const [base, kind, size] = plan();
-  const ratio = kind === 'sec' ? size/BASE_SEC[base] : kind === 'vnhour' ? 2 : size;
+  const ratio = kind === 'sec' ? size/BASE_SEC[base] : kind === 'vnhour' ? 2
+    : base === '1d' && kind === 'week' ? 5*size : base === '1d' && kind === 'month' ? 21*size : size;
   return Math.min(Math.max(1000, 450*ratio), 6000);
 }
 async function loadAll(){
