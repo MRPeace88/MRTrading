@@ -612,6 +612,8 @@ indicator({
 });
 </script>
 
+<!-- Cấu hình chung (không bắt buộc): file config.js đặt cạnh trang, ví dụ để mọi người dùng sẵn link proxy -->
+<script src="config.js" onerror="void 0"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 (() => {
@@ -815,6 +817,9 @@ const defaults = {
   compare:{crypto:[], vn:[], us:[], fx:[]}, plugins:[], watchOpen:null
 };
 let S = loadS();
+// link proxy dùng chung từ config.js: áp dụng khi người dùng chưa tự điền proxy riêng
+const SHARED_PROXY = (() => { const p = ((window.CHART_CONFIG || {}).proxy || '').trim(); return /^https:\/\/[^\s]+$/.test(p) && !/ten-ban|your-/.test(p) ? p.replace(/\/+$/, '') : ''; })();
+if(!S.proxy && SHARED_PROXY) S.proxy = SHARED_PROXY;
 // chỉ báo mẫu đã cài: luôn dùng code mới nhất của trang (giữ nguyên thông số người dùng)
 for(const p of S.plugins || []){
   if(!p.ex && (p.name || '').startsWith('Baseline + VVWAP') && (p.code || '').includes('Chuyển từ Pine Script "Baseline + VVWAP - Phong"')) p.ex = 'ex-baseline';
